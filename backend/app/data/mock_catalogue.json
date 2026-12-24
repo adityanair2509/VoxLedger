@@ -1,0 +1,21 @@
+{
+  "demonstration": true,
+  "notice": "Synthetic demonstration records. Prices and GST rates are test fixtures, not verified legal classifications. GSTIN and HSN are intentionally unset.",
+  "business": {
+    "business_id": "demo-business",
+    "name": "VoxLedger Demo Textiles",
+    "address": "Demonstration Market, Surat, Gujarat",
+    "gstin": null
+  },
+  "customers": [
+    {"customer_id": "customer-sharma", "name": "Sharma Fabrics", "address": "Demo customer address, Surat", "gstin": null, "aliases": ["Sharma", "શર્મા", "शर्मा"]},
+    {"customer_id": "customer-patel", "name": "Patel Textiles", "address": "Demo customer address, Ahmedabad", "gstin": null, "aliases": ["Patel", "પટેલ", "पटेल"]},
+    {"customer_id": "customer-krishna", "name": "Krishna Traders", "address": "Demo customer address, Mumbai", "gstin": null, "aliases": ["Krishna", "કૃષ્ણ", "कृष्ण"]}
+  ],
+  "products": [
+    {"product_id": "product-georgette", "name": "Georgette", "unit": "meter", "default_price": "180.00", "hsn": null, "gst_rate": "5", "aliases": ["જ્યોર્જેટ", "जॉर्जेट"]},
+    {"product_id": "product-cotton", "name": "Cotton", "unit": "meter", "default_price": "150.00", "hsn": null, "gst_rate": "5", "aliases": ["કોટન", "कॉटन"]},
+    {"product_id": "product-silk", "name": "Silk", "unit": "meter", "default_price": "350.00", "hsn": null, "gst_rate": "5", "aliases": ["સિલ્ક", "सिल्क"]},
+    {"product_id": "product-polyester", "name": "Polyester", "unit": "meter", "default_price": "100.00", "hsn": null, "gst_rate": "5", "aliases": ["પોલિએસ્ટર", "पॉलिएस्टर"]}
+  ]
+}

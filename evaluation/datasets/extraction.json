@@ -1,0 +1,552 @@
+[
+  {
+    "id": 0,
+    "split": "dev",
+    "text": "Sharma ne 1 meter cotton 100 na rate bill banavo",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "1",
+      "unit_price": "100"
+    }
+  },
+  {
+    "id": 1,
+    "split": "dev",
+    "text": "શર્મા ને 2 meter cotton 101 ના rate બિલ બનાવો",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "2",
+      "unit_price": "101"
+    }
+  },
+  {
+    "id": 2,
+    "split": "dev",
+    "text": "शर्मा को 3 meter cotton 102 rate से बिल बनाओ",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "3",
+      "unit_price": "102"
+    }
+  },
+  {
+    "id": 3,
+    "split": "dev",
+    "text": "Make an invoice for Sharma for 4 meter cotton at 103",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "4",
+      "unit_price": "103"
+    }
+  },
+  {
+    "id": 4,
+    "split": "dev",
+    "text": "Sharma ભાઈ को 5 meter cotton 104 rate પર bill बनाओ",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "5",
+      "unit_price": "104"
+    }
+  },
+  {
+    "id": 5,
+    "split": "dev",
+    "text": "Sharma ne 6 meter cotton 105 na rate bill banavo",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "6",
+      "unit_price": "105"
+    }
+  },
+  {
+    "id": 6,
+    "split": "dev",
+    "text": "શર્મા ને 7 meter cotton 106 ના rate બિલ બનાવો",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "7",
+      "unit_price": "106"
+    }
+  },
+  {
+    "id": 7,
+    "split": "dev",
+    "text": "शर्मा को 8 meter cotton 107 rate से बिल बनाओ",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "8",
+      "unit_price": "107"
+    }
+  },
+  {
+    "id": 8,
+    "split": "dev",
+    "text": "Make an invoice for Sharma for 9 meter cotton at 108",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "9",
+      "unit_price": "108"
+    }
+  },
+  {
+    "id": 9,
+    "split": "dev",
+    "text": "Sharma ભાઈ को 10 meter cotton 109 rate પર bill बनाओ",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "10",
+      "unit_price": "109"
+    }
+  },
+  {
+    "id": 10,
+    "split": "dev",
+    "text": "Sharma ne 11 meter cotton 110 na rate bill banavo",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "11",
+      "unit_price": "110"
+    }
+  },
+  {
+    "id": 11,
+    "split": "dev",
+    "text": "શર્મા ને 12 meter cotton 111 ના rate બિલ બનાવો",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "12",
+      "unit_price": "111"
+    }
+  },
+  {
+    "id": 12,
+    "split": "dev",
+    "text": "शर्मा को 13 meter cotton 112 rate से बिल बनाओ",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "13",
+      "unit_price": "112"
+    }
+  },
+  {
+    "id": 13,
+    "split": "dev",
+    "text": "Make an invoice for Sharma for 14 meter cotton at 113",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "14",
+      "unit_price": "113"
+    }
+  },
+  {
+    "id": 14,
+    "split": "dev",
+    "text": "Sharma ભાઈ को 15 meter cotton 114 rate પર bill बनाओ",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "15",
+      "unit_price": "114"
+    }
+  },
+  {
+    "id": 15,
+    "split": "dev",
+    "text": "Sharma ne 16 meter cotton 115 na rate bill banavo",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "16",
+      "unit_price": "115"
+    }
+  },
+  {
+    "id": 16,
+    "split": "dev",
+    "text": "શર્મા ને 17 meter cotton 116 ના rate બિલ બનાવો",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "17",
+      "unit_price": "116"
+    }
+  },
+  {
+    "id": 17,
+    "split": "dev",
+    "text": "शर्मा को 18 meter cotton 117 rate से बिल बनाओ",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "18",
+      "unit_price": "117"
+    }
+  },
+  {
+    "id": 18,
+    "split": "dev",
+    "text": "Make an invoice for Sharma for 19 meter cotton at 118",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "19",
+      "unit_price": "118"
+    }
+  },
+  {
+    "id": 19,
+    "split": "dev",
+    "text": "Sharma ભાઈ को 20 meter cotton 119 rate પર bill बनाओ",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "20",
+      "unit_price": "119"
+    }
+  },
+  {
+    "id": 20,
+    "split": "test",
+    "text": "Sharma ne 21 meter cotton 120 na rate bill banavo",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "21",
+      "unit_price": "120"
+    }
+  },
+  {
+    "id": 21,
+    "split": "test",
+    "text": "શર્મા ને 22 meter cotton 121 ના rate બિલ બનાવો",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "22",
+      "unit_price": "121"
+    }
+  },
+  {
+    "id": 22,
+    "split": "test",
+    "text": "शर्मा को 23 meter cotton 122 rate से बिल बनाओ",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "23",
+      "unit_price": "122"
+    }
+  },
+  {
+    "id": 23,
+    "split": "test",
+    "text": "Make an invoice for Sharma for 24 meter cotton at 123",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "24",
+      "unit_price": "123"
+    }
+  },
+  {
+    "id": 24,
+    "split": "test",
+    "text": "Sharma ભાઈ को 25 meter cotton 124 rate પર bill बनाओ",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "25",
+      "unit_price": "124"
+    }
+  },
+  {
+    "id": 25,
+    "split": "test",
+    "text": "Sharma ne 26 meter cotton 125 na rate bill banavo",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "26",
+      "unit_price": "125"
+    }
+  },
+  {
+    "id": 26,
+    "split": "test",
+    "text": "શર્મા ને 27 meter cotton 126 ના rate બિલ બનાવો",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "27",
+      "unit_price": "126"
+    }
+  },
+  {
+    "id": 27,
+    "split": "test",
+    "text": "शर्मा को 28 meter cotton 127 rate से बिल बनाओ",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "28",
+      "unit_price": "127"
+    }
+  },
+  {
+    "id": 28,
+    "split": "test",
+    "text": "Make an invoice for Sharma for 29 meter cotton at 128",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "29",
+      "unit_price": "128"
+    }
+  },
+  {
+    "id": 29,
+    "split": "test",
+    "text": "Sharma ભાઈ को 30 meter cotton 129 rate પર bill बनाओ",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "30",
+      "unit_price": "129"
+    }
+  },
+  {
+    "id": 30,
+    "split": "test",
+    "text": "Sharma ne 31 meter cotton 130 na rate bill banavo",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "31",
+      "unit_price": "130"
+    }
+  },
+  {
+    "id": 31,
+    "split": "test",
+    "text": "શર્મા ને 32 meter cotton 131 ના rate બિલ બનાવો",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "32",
+      "unit_price": "131"
+    }
+  },
+  {
+    "id": 32,
+    "split": "test",
+    "text": "शर्मा को 33 meter cotton 132 rate से बिल बनाओ",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "33",
+      "unit_price": "132"
+    }
+  },
+  {
+    "id": 33,
+    "split": "test",
+    "text": "Make an invoice for Sharma for 34 meter cotton at 133",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "34",
+      "unit_price": "133"
+    }
+  },
+  {
+    "id": 34,
+    "split": "test",
+    "text": "Sharma ભાઈ को 35 meter cotton 134 rate પર bill बनाओ",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "35",
+      "unit_price": "134"
+    }
+  },
+  {
+    "id": 35,
+    "split": "test",
+    "text": "Sharma ne 36 meter cotton 135 na rate bill banavo",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "36",
+      "unit_price": "135"
+    }
+  },
+  {
+    "id": 36,
+    "split": "test",
+    "text": "શર્મા ને 37 meter cotton 136 ના rate બિલ બનાવો",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "37",
+      "unit_price": "136"
+    }
+  },
+  {
+    "id": 37,
+    "split": "test",
+    "text": "शर्मा को 38 meter cotton 137 rate से बिल बनाओ",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "38",
+      "unit_price": "137"
+    }
+  },
+  {
+    "id": 38,
+    "split": "test",
+    "text": "Make an invoice for Sharma for 39 meter cotton at 138",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "39",
+      "unit_price": "138"
+    }
+  },
+  {
+    "id": 39,
+    "split": "test",
+    "text": "Sharma ભાઈ को 40 meter cotton 139 rate પર bill बनाओ",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "40",
+      "unit_price": "139"
+    }
+  },
+  {
+    "id": 40,
+    "split": "test",
+    "text": "Sharma ne 41 meter cotton 140 na rate bill banavo",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "41",
+      "unit_price": "140"
+    }
+  },
+  {
+    "id": 41,
+    "split": "test",
+    "text": "શર્મા ને 42 meter cotton 141 ના rate બિલ બનાવો",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "42",
+      "unit_price": "141"
+    }
+  },
+  {
+    "id": 42,
+    "split": "test",
+    "text": "शर्मा को 43 meter cotton 142 rate से बिल बनाओ",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "43",
+      "unit_price": "142"
+    }
+  },
+  {
+    "id": 43,
+    "split": "test",
+    "text": "Make an invoice for Sharma for 44 meter cotton at 143",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "44",
+      "unit_price": "143"
+    }
+  },
+  {
+    "id": 44,
+    "split": "test",
+    "text": "Sharma ભાઈ को 45 meter cotton 144 rate પર bill बनाओ",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "45",
+      "unit_price": "144"
+    }
+  },
+  {
+    "id": 45,
+    "split": "test",
+    "text": "Sharma ne 46 meter cotton 145 na rate bill banavo",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "46",
+      "unit_price": "145"
+    }
+  },
+  {
+    "id": 46,
+    "split": "test",
+    "text": "શર્મા ને 47 meter cotton 146 ના rate બિલ બનાવો",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "47",
+      "unit_price": "146"
+    }
+  },
+  {
+    "id": 47,
+    "split": "test",
+    "text": "शर्मा को 48 meter cotton 147 rate से बिल बनाओ",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "48",
+      "unit_price": "147"
+    }
+  },
+  {
+    "id": 48,
+    "split": "test",
+    "text": "Make an invoice for Sharma for 49 meter cotton at 148",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "49",
+      "unit_price": "148"
+    }
+  },
+  {
+    "id": 49,
+    "split": "test",
+    "text": "Sharma ભાઈ को 50 meter cotton 149 rate પર bill बनाओ",
+    "expected": {
+      "customer_name": "Sharma",
+      "product_name": "Cotton",
+      "quantity": "50",
+      "unit_price": "149"
+    }
+  }
+]

@@ -1,0 +1,41 @@
+"""Conservative full-message invoice grammar. Unsupported wording falls back."""
+import re
+import unicodedata
+from pydantic import ValidationError
+from app.schemas.models import ExtractionResult, ExtractedItem, Intent
+
+
+def aliases(records):
+    return "|".join(re.escape(v) for v in sorted(
+        {v for record in records for v in [record.name, *record.aliases]}, key=len, reverse=True))
+
+
+def local_extract(message, catalogue):
+    text = " ".join(unicodedata.normalize("NFC", message.text).split()).rstrip(".!")
+    customers = aliases(catalogue.list_customers())
+    products = aliases(catalogue.list_products())
+    number = r"\d+(?:\.\d+)?"
+    item = rf"(?P<quantity>{number}) (?P<unit>meter) (?P<product>{products}) (?P<price>{number})(?: na rate| ના rate| rate से)?"
+    patterns = [
+        rf"(?P<customer>{customers}) (?:ne|ને|को) (?P<items>.+) (?:bill banavo|બિલ બનાવો|बिल बनाओ)",
+        rf"Make an invoice for (?P<customer>{customers}) for (?P<items>.+)",
+    ]
+    for pattern in patterns:
+        match = re.fullmatch(pattern, text, re.IGNORECASE)
+        if not match:
+            continue
+        parts = re.split(r" (?:and|ane|અને|और) ", match["items"], flags=re.IGNORECASE)
+        items = []
+        for part in parts:
+            parsed = re.fullmatch(item.replace(" (?P<price>", " (?:at )?(?P<price>"), part, re.IGNORECASE)
+            if not parsed:
+                return None
+            items.append(dict(product_name=parsed["product"], quantity=parsed["quantity"],
+                              unit=parsed["unit"], unit_price=parsed["price"]))
+        try:
+            return ExtractionResult(intent=Intent.CREATE_INVOICE, customer_name=match["customer"],
+                                    items=[ExtractedItem(**item) for item in items])
+        except ValidationError:
+            return None
+    return None
+
