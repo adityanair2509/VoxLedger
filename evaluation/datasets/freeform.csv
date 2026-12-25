@@ -1,0 +1,21 @@
+text,customer,items
+Please bill Patel for seven meters of silk at 320 each,Patel,Silk:7:meter:320
+Sharma ne pachas meter cotton dodhso na bhav ma aapo bill,Sharma,Cotton:50:meter:150
+કૃષ્ણ માટે અઢીસો મીટર સિલ્કનું બિલ બનાવો,Krishna,Silk:250:meter:
+शर्मा को डेढ़ सौ मीटर कॉटन का बिल बनाओ,Sharma,Cotton:150:meter:
+Patel ka dhai sau meter polyester ka bill 90 per meter,Patel,Polyester:250:meter:90
+Invoice Krishna 2.5 meter silk at 310.50 and 8 meter cotton at 155,Krishna,Silk:2.5:meter:310.50|Cotton:8:meter:155
+શર્મા ને ૩ મીટર કોટન અને ૫ મીટર સિલ્ક નું બિલ આપો,Sharma,Cotton:3:meter:|Silk:5:meter:
+पटेल को 12 meter cotton 120 और 4 meter silk 290 का बिल बनाओ,Patel,Cotton:12:meter:120|Silk:4:meter:290
+Make invoice for 6 boxes of soap,,soap:6:boxes:
+Sharma ka cotton ka bill banao,Sharma,Cotton:::
+Krishna ko 10 kg cotton ka invoice banao,Krishna,Cotton:10:kg:
+Make an invoice for Patel for 4 meter silk at 250,Patel,Silk:4:meter:250
+Sharma ne 8 meter cotton 155 na rate ane 2 meter silk 300 na rate bill banavo,Sharma,Cotton:8:meter:155|Silk:2:meter:300
+Patel ને 9 meter polyester 95 ના rate બિલ બનાવો,Patel,Polyester:9:meter:95
+Krishna को 12 meter cotton 120 rate से बिल बनाओ,Krishna,Cotton:12:meter:120
+Invoice for Sharma 4x pencils and 3x erasers,Sharma,pencils:4::|erasers:3::
+પટેલ માટે સાડા ત્રણસો મીટર કોટનનું બિલ બનાવો,Patel,Cotton:350:meter:
+कृष्ण को ढाई सौ मीटर सिल्क का बिल बनाओ,Krishna,Silk:250:meter:
+Make invoice for Patel 20 meter cotton at 100 payment mat likhna,Patel,Cotton:20:meter:100
+Sharma માટે 5 meter silk का bill बनाओ rate 280,Sharma,Silk:5:meter:280

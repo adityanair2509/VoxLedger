@@ -28,3 +28,19 @@ def test_multiple_items(catalogue):
     assert len(result["extracted"]["items"])==2
     assert result["extracted"]["items"][1]["unit_price"]=="300"
 
+@pytest.mark.parametrize("word,expected", [
+    ("પચાસ", "50"), ("pachas", "50"), ("દોઢસો", "150"), ("dodhso", "150"),
+    ("डेढ़ सौ", "150"), ("અઢીસો", "250"), ("ढाई सौ", "250"), ("સાડા ત્રણસો", "350"),
+])
+def test_number_words(catalogue, word, expected):
+    text = f"Sharma ne {word} meter cotton 180 na rate bill banavo"
+    response = extract(Message(text=text), None, catalogue)
+    assert response["extracted"]["items"][0]["quantity"] == expected
+
+
+def test_roman_rate_word(catalogue):
+    text = "Patel ne pachas meter silk dodhso na bhav ma aapo bill"
+    result = extract(Message(text=text), None, catalogue)
+    line = result["extracted"]["items"][0]
+    assert (line["quantity"], line["unit_price"]) == ("50", "150")
+

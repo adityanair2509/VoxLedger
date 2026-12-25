@@ -1,0 +1,1219 @@
+{
+  "Please bill Patel for seven meters of silk at 320 each": {
+    "response": {
+      "extracted": {
+        "intent": "CREATE_INVOICE",
+        "customer_name": "Patel",
+        "items": [
+          {
+            "product_name": "silk",
+            "quantity": "7",
+            "unit": "meter",
+            "unit_price": "320"
+          }
+        ],
+        "missing_fields": [],
+        "ambiguities": []
+      },
+      "customer_id": "customer-patel",
+      "customer_candidates": [
+        "customer-patel"
+      ],
+      "resolved_items": [
+        {
+          "product_name": "silk",
+          "quantity": "7",
+          "unit": "meter",
+          "unit_price": "320",
+          "product_id": "product-silk",
+          "candidates": [
+            "product-silk"
+          ],
+          "gst_rate": "5",
+          "hsn": null
+        }
+      ],
+      "defaults_used": [],
+      "clarification_questions": [],
+      "demonstration": true,
+      "executed": false,
+      "source": "gemini",
+      "intents": [
+        "CREATE_INVOICE"
+      ]
+    },
+    "usage": {
+      "model": "gemini-3.5-flash-lite",
+      "success": true,
+      "input_tokens": 465,
+      "output_tokens": 113,
+      "total_tokens": 578,
+      "cost": null,
+      "status": 200,
+      "latency_ms": 3784.45
+    }
+  },
+  "Sharma ne pachas meter cotton dodhso na bhav ma aapo bill": {
+    "response": {
+      "extracted": {
+        "intent": "CREATE_INVOICE",
+        "customer_name": "Sharma",
+        "items": [
+          {
+            "product_name": "cotton",
+            "quantity": "50",
+            "unit": "meter",
+            "unit_price": "200"
+          }
+        ],
+        "missing_fields": [],
+        "ambiguities": []
+      },
+      "customer_id": "customer-sharma",
+      "customer_candidates": [
+        "customer-sharma"
+      ],
+      "resolved_items": [
+        {
+          "product_name": "cotton",
+          "quantity": "50",
+          "unit": "meter",
+          "unit_price": "200",
+          "product_id": "product-cotton",
+          "candidates": [
+            "product-cotton"
+          ],
+          "gst_rate": "5",
+          "hsn": null
+        }
+      ],
+      "defaults_used": [],
+      "clarification_questions": [],
+      "demonstration": true,
+      "executed": false,
+      "source": "gemini",
+      "intents": [
+        "CREATE_INVOICE"
+      ]
+    },
+    "usage": {
+      "model": "gemini-3.5-flash-lite",
+      "success": true,
+      "input_tokens": 466,
+      "output_tokens": 60,
+      "total_tokens": 526,
+      "cost": null,
+      "status": 200,
+      "latency_ms": 1568.45
+    }
+  },
+  "\u0a95\u0ac3\u0ab7\u0acd\u0aa3 \u0aae\u0abe\u0a9f\u0ac7 \u0a85\u0aa2\u0ac0\u0ab8\u0acb \u0aae\u0ac0\u0a9f\u0ab0 \u0ab8\u0abf\u0ab2\u0acd\u0a95\u0aa8\u0ac1\u0a82 \u0aac\u0abf\u0ab2 \u0aac\u0aa8\u0abe\u0ab5\u0acb": {
+    "response": {
+      "extracted": {
+        "intent": "CREATE_INVOICE",
+        "customer_name": "\u0a95\u0ac3\u0ab7\u0acd\u0aa3",
+        "items": [
+          {
+            "product_name": "\u0ab8\u0abf\u0ab2\u0acd\u0a95",
+            "quantity": "250",
+            "unit": "meter",
+            "unit_price": null
+          }
+        ],
+        "missing_fields": [
+          "items.0.unit_price"
+        ],
+        "ambiguities": []
+      },
+      "customer_id": "customer-krishna",
+      "customer_candidates": [
+        "customer-krishna"
+      ],
+      "resolved_items": [
+        {
+          "product_name": "\u0ab8\u0abf\u0ab2\u0acd\u0a95",
+          "quantity": "250",
+          "unit": "meter",
+          "unit_price": "350.00",
+          "product_id": "product-silk",
+          "candidates": [
+            "product-silk"
+          ],
+          "gst_rate": "5",
+          "hsn": null
+        }
+      ],
+      "defaults_used": [
+        "items.0.unit_price"
+      ],
+      "clarification_questions": [],
+      "demonstration": true,
+      "executed": false,
+      "source": "gemini",
+      "intents": [
+        "CREATE_INVOICE"
+      ]
+    },
+    "usage": {
+      "model": "gemini-3.5-flash-lite",
+      "success": true,
+      "input_tokens": 469,
+      "output_tokens": 116,
+      "total_tokens": 585,
+      "cost": null,
+      "status": 200,
+      "latency_ms": 1926.9
+    }
+  },
+  "\u0936\u0930\u094d\u092e\u093e \u0915\u094b \u0921\u0947\u0922\u093c \u0938\u094c \u092e\u0940\u091f\u0930 \u0915\u0949\u091f\u0928 \u0915\u093e \u092c\u093f\u0932 \u092c\u0928\u093e\u0913": {
+    "response": {
+      "extracted": {
+        "intent": "CREATE_INVOICE",
+        "customer_name": "\u0936\u0930\u094d\u092e\u093e",
+        "items": [
+          {
+            "product_name": "\u0915\u0949\u091f\u0928",
+            "quantity": "150",
+            "unit": "meter",
+            "unit_price": null
+          }
+        ],
+        "missing_fields": [
+          "items.0.unit_price"
+        ],
+        "ambiguities": []
+      },
+      "customer_id": "customer-sharma",
+      "customer_candidates": [
+        "customer-sharma"
+      ],
+      "resolved_items": [
+        {
+          "product_name": "\u0915\u0949\u091f\u0928",
+          "quantity": "150",
+          "unit": "meter",
+          "unit_price": "150.00",
+          "product_id": "product-cotton",
+          "candidates": [
+            "product-cotton"
+          ],
+          "gst_rate": "5",
+          "hsn": null
+        }
+      ],
+      "defaults_used": [
+        "items.0.unit_price"
+      ],
+      "clarification_questions": [],
+      "demonstration": true,
+      "executed": false,
+      "source": "gemini",
+      "intents": [
+        "CREATE_INVOICE"
+      ]
+    },
+    "usage": {
+      "model": "gemini-3.5-flash-lite",
+      "success": true,
+      "input_tokens": 463,
+      "output_tokens": 113,
+      "total_tokens": 576,
+      "cost": null,
+      "status": 200,
+      "latency_ms": 3182.54
+    }
+  },
+  "Patel ka dhai sau meter polyester ka bill 90 per meter": {
+    "response": {
+      "extracted": {
+        "intent": "CREATE_INVOICE",
+        "customer_name": "Patel",
+        "items": [
+          {
+            "product_name": "polyester",
+            "quantity": "250",
+            "unit": "meter",
+            "unit_price": "90"
+          }
+        ],
+        "missing_fields": [],
+        "ambiguities": []
+      },
+      "customer_id": "customer-patel",
+      "customer_candidates": [
+        "customer-patel"
+      ],
+      "resolved_items": [
+        {
+          "product_name": "polyester",
+          "quantity": "250",
+          "unit": "meter",
+          "unit_price": "90",
+          "product_id": "product-polyester",
+          "candidates": [
+            "product-polyester"
+          ],
+          "gst_rate": "5",
+          "hsn": null
+        }
+      ],
+      "defaults_used": [],
+      "clarification_questions": [],
+      "demonstration": true,
+      "executed": false,
+      "source": "gemini",
+      "intents": [
+        "CREATE_INVOICE"
+      ]
+    },
+    "usage": {
+      "model": "gemini-3.5-flash-lite",
+      "success": true,
+      "input_tokens": 466,
+      "output_tokens": 115,
+      "total_tokens": 581,
+      "cost": null,
+      "status": 200,
+      "latency_ms": 2654.83
+    }
+  },
+  "Invoice Krishna 2.5 meter silk at 310.50 and 8 meter cotton at 155": {
+    "response": {
+      "extracted": {
+        "intent": "CREATE_INVOICE",
+        "customer_name": "Krishna",
+        "items": [
+          {
+            "product_name": "silk",
+            "quantity": "2.5",
+            "unit": "meter",
+            "unit_price": "310.5"
+          },
+          {
+            "product_name": "cotton",
+            "quantity": "8",
+            "unit": "meter",
+            "unit_price": "155"
+          }
+        ],
+        "missing_fields": [],
+        "ambiguities": []
+      },
+      "customer_id": "customer-krishna",
+      "customer_candidates": [
+        "customer-krishna"
+      ],
+      "resolved_items": [
+        {
+          "product_name": "silk",
+          "quantity": "2.5",
+          "unit": "meter",
+          "unit_price": "310.5",
+          "product_id": "product-silk",
+          "candidates": [
+            "product-silk"
+          ],
+          "gst_rate": "5",
+          "hsn": null
+        },
+        {
+          "product_name": "cotton",
+          "quantity": "8",
+          "unit": "meter",
+          "unit_price": "155",
+          "product_id": "product-cotton",
+          "candidates": [
+            "product-cotton"
+          ],
+          "gst_rate": "5",
+          "hsn": null
+        }
+      ],
+      "defaults_used": [],
+      "clarification_questions": [],
+      "demonstration": true,
+      "executed": false,
+      "source": "gemini",
+      "intents": [
+        "CREATE_INVOICE"
+      ]
+    },
+    "usage": {
+      "model": "gemini-3.5-flash-lite",
+      "success": true,
+      "input_tokens": 477,
+      "output_tokens": 160,
+      "total_tokens": 637,
+      "cost": null,
+      "status": 200,
+      "latency_ms": 2817.92
+    }
+  },
+  "\u0ab6\u0ab0\u0acd\u0aae\u0abe \u0aa8\u0ac7 \u0ae9 \u0aae\u0ac0\u0a9f\u0ab0 \u0a95\u0acb\u0a9f\u0aa8 \u0a85\u0aa8\u0ac7 \u0aeb \u0aae\u0ac0\u0a9f\u0ab0 \u0ab8\u0abf\u0ab2\u0acd\u0a95 \u0aa8\u0ac1\u0a82 \u0aac\u0abf\u0ab2 \u0a86\u0aaa\u0acb": {
+    "response": {
+      "extracted": {
+        "intent": "CREATE_INVOICE",
+        "customer_name": "\u0ab6\u0ab0\u0acd\u0aae\u0abe",
+        "items": [
+          {
+            "product_name": "\u0a95\u0acb\u0a9f\u0aa8",
+            "quantity": "3",
+            "unit": "meter",
+            "unit_price": null
+          },
+          {
+            "product_name": "\u0ab8\u0abf\u0ab2\u0acd\u0a95",
+            "quantity": "5",
+            "unit": "meter",
+            "unit_price": null
+          }
+        ],
+        "missing_fields": [
+          "items.0.unit_price",
+          "items.1.unit_price"
+        ],
+        "ambiguities": []
+      },
+      "customer_id": "customer-sharma",
+      "customer_candidates": [
+        "customer-sharma"
+      ],
+      "resolved_items": [
+        {
+          "product_name": "\u0a95\u0acb\u0a9f\u0aa8",
+          "quantity": "3",
+          "unit": "meter",
+          "unit_price": "150.00",
+          "product_id": "product-cotton",
+          "candidates": [
+            "product-cotton"
+          ],
+          "gst_rate": "5",
+          "hsn": null
+        },
+        {
+          "product_name": "\u0ab8\u0abf\u0ab2\u0acd\u0a95",
+          "quantity": "5",
+          "unit": "meter",
+          "unit_price": "350.00",
+          "product_id": "product-silk",
+          "candidates": [
+            "product-silk"
+          ],
+          "gst_rate": "5",
+          "hsn": null
+        }
+      ],
+      "defaults_used": [
+        "items.0.unit_price",
+        "items.1.unit_price"
+      ],
+      "clarification_questions": [],
+      "demonstration": true,
+      "executed": false,
+      "source": "gemini",
+      "intents": [
+        "CREATE_INVOICE"
+      ]
+    },
+    "usage": {
+      "model": "gemini-3.5-flash-lite",
+      "success": true,
+      "input_tokens": 473,
+      "output_tokens": 153,
+      "total_tokens": 626,
+      "cost": null,
+      "status": 200,
+      "latency_ms": 1852.49
+    }
+  },
+  "\u092a\u091f\u0947\u0932 \u0915\u094b 12 meter cotton 120 \u0914\u0930 4 meter silk 290 \u0915\u093e \u092c\u093f\u0932 \u092c\u0928\u093e\u0913": {
+    "response": {
+      "extracted": {
+        "intent": "CREATE_INVOICE",
+        "customer_name": "\u092a\u091f\u0947\u0932",
+        "items": [
+          {
+            "product_name": "cotton",
+            "quantity": "12",
+            "unit": "meter",
+            "unit_price": "120"
+          },
+          {
+            "product_name": "silk",
+            "quantity": "4",
+            "unit": "meter",
+            "unit_price": "290"
+          }
+        ],
+        "missing_fields": [],
+        "ambiguities": []
+      },
+      "customer_id": "customer-patel",
+      "customer_candidates": [
+        "customer-patel"
+      ],
+      "resolved_items": [
+        {
+          "product_name": "cotton",
+          "quantity": "12",
+          "unit": "meter",
+          "unit_price": "120",
+          "product_id": "product-cotton",
+          "candidates": [
+            "product-cotton"
+          ],
+          "gst_rate": "5",
+          "hsn": null
+        },
+        {
+          "product_name": "silk",
+          "quantity": "4",
+          "unit": "meter",
+          "unit_price": "290",
+          "product_id": "product-silk",
+          "candidates": [
+            "product-silk"
+          ],
+          "gst_rate": "5",
+          "hsn": null
+        }
+      ],
+      "defaults_used": [],
+      "clarification_questions": [],
+      "demonstration": true,
+      "executed": false,
+      "source": "gemini",
+      "intents": [
+        "CREATE_INVOICE"
+      ]
+    },
+    "usage": {
+      "model": "gemini-3.5-flash-lite",
+      "success": true,
+      "input_tokens": 476,
+      "output_tokens": 157,
+      "total_tokens": 633,
+      "cost": null,
+      "status": 200,
+      "latency_ms": 3201.75
+    }
+  },
+  "Make invoice for 6 boxes of soap": {
+    "response": {
+      "extracted": {
+        "intent": "CREATE_INVOICE",
+        "customer_name": null,
+        "items": [
+          {
+            "product_name": "soap",
+            "quantity": "6",
+            "unit": "boxes",
+            "unit_price": null
+          }
+        ],
+        "missing_fields": [
+          "customer_name",
+          "items.0.unit_price"
+        ],
+        "ambiguities": []
+      },
+      "customer_id": null,
+      "customer_candidates": [],
+      "resolved_items": [
+        {
+          "product_name": "soap",
+          "quantity": "6",
+          "unit": "boxes",
+          "unit_price": null,
+          "product_id": null,
+          "candidates": [],
+          "gst_rate": null,
+          "hsn": null
+        }
+      ],
+      "defaults_used": [],
+      "clarification_questions": [
+        "Specify a catalogue customer.",
+        "Specify a catalogue product for item 1.",
+        "Provide unit_price for item 1."
+      ],
+      "demonstration": true,
+      "executed": false,
+      "source": "gemini",
+      "intents": [
+        "CREATE_INVOICE"
+      ]
+    },
+    "usage": {
+      "model": "gemini-3.5-flash-lite",
+      "success": true,
+      "input_tokens": 459,
+      "output_tokens": 118,
+      "total_tokens": 577,
+      "cost": null,
+      "status": 200,
+      "latency_ms": 1978.35
+    }
+  },
+  "Sharma ka cotton ka bill banao": {
+    "response": {
+      "extracted": {
+        "intent": "CREATE_INVOICE",
+        "customer_name": "Sharma",
+        "items": [
+          {
+            "product_name": "cotton",
+            "quantity": null,
+            "unit": null,
+            "unit_price": null
+          }
+        ],
+        "missing_fields": [
+          "items.0.quantity",
+          "items.0.unit",
+          "items.0.unit_price"
+        ],
+        "ambiguities": []
+      },
+      "customer_id": "customer-sharma",
+      "customer_candidates": [
+        "customer-sharma"
+      ],
+      "resolved_items": [
+        {
+          "product_name": "cotton",
+          "quantity": null,
+          "unit": "meter",
+          "unit_price": "150.00",
+          "product_id": "product-cotton",
+          "candidates": [
+            "product-cotton"
+          ],
+          "gst_rate": "5",
+          "hsn": null
+        }
+      ],
+      "defaults_used": [
+        "items.0.unit",
+        "items.0.unit_price"
+      ],
+      "clarification_questions": [
+        "Provide quantity for item 1."
+      ],
+      "demonstration": true,
+      "executed": false,
+      "source": "gemini",
+      "intents": [
+        "CREATE_INVOICE"
+      ]
+    },
+    "usage": {
+      "model": "gemini-3.5-flash-lite",
+      "success": true,
+      "input_tokens": 458,
+      "output_tokens": 107,
+      "total_tokens": 565,
+      "cost": null,
+      "status": 200,
+      "latency_ms": 4104.28
+    }
+  },
+  "Krishna ko 10 kg cotton ka invoice banao": {
+    "response": {
+      "extracted": {
+        "intent": "CREATE_INVOICE",
+        "customer_name": "Krishna",
+        "items": [
+          {
+            "product_name": "cotton",
+            "quantity": "10",
+            "unit": "kg",
+            "unit_price": null
+          }
+        ],
+        "missing_fields": [
+          "items.0.unit_price"
+        ],
+        "ambiguities": []
+      },
+      "customer_id": "customer-krishna",
+      "customer_candidates": [
+        "customer-krishna"
+      ],
+      "resolved_items": [
+        {
+          "product_name": "cotton",
+          "quantity": "10",
+          "unit": "kg",
+          "unit_price": null,
+          "product_id": "product-cotton",
+          "candidates": [
+            "product-cotton"
+          ],
+          "gst_rate": "5",
+          "hsn": null
+        }
+      ],
+      "defaults_used": [],
+      "clarification_questions": [
+        "Confirm unit for item 1; catalogue unit is meter.",
+        "Provide unit_price for item 1."
+      ],
+      "demonstration": true,
+      "executed": false,
+      "source": "gemini",
+      "intents": [
+        "CREATE_INVOICE"
+      ]
+    },
+    "usage": {
+      "model": "gemini-3.5-flash-lite",
+      "success": true,
+      "input_tokens": 462,
+      "output_tokens": 110,
+      "total_tokens": 572,
+      "cost": null,
+      "status": 200,
+      "latency_ms": 2415.63
+    }
+  },
+  "Make an invoice for Patel for 4 meter silk at 250": {
+    "response": {
+      "extracted": {
+        "intent": "CREATE_INVOICE",
+        "customer_name": "Patel",
+        "items": [
+          {
+            "product_name": "silk",
+            "quantity": "4",
+            "unit": "meter",
+            "unit_price": "250"
+          }
+        ],
+        "missing_fields": [],
+        "ambiguities": []
+      },
+      "customer_id": "customer-patel",
+      "customer_candidates": [
+        "customer-patel"
+      ],
+      "resolved_items": [
+        {
+          "product_name": "silk",
+          "quantity": "4",
+          "unit": "meter",
+          "unit_price": "250",
+          "product_id": "product-silk",
+          "candidates": [
+            "product-silk"
+          ],
+          "gst_rate": "5",
+          "hsn": null
+        }
+      ],
+      "defaults_used": [],
+      "clarification_questions": [],
+      "demonstration": true,
+      "executed": false,
+      "source": "gemini",
+      "intents": [
+        "CREATE_INVOICE"
+      ]
+    },
+    "usage": {
+      "model": "gemini-3.5-flash-lite",
+      "success": true,
+      "input_tokens": 466,
+      "output_tokens": 113,
+      "total_tokens": 579,
+      "cost": null,
+      "status": 200,
+      "latency_ms": 4586.12
+    }
+  },
+  "Sharma ne 8 meter cotton 155 na rate ane 2 meter silk 300 na rate bill banavo": {
+    "response": {
+      "extracted": {
+        "intent": "CREATE_INVOICE",
+        "customer_name": "Sharma",
+        "items": [
+          {
+            "product_name": "cotton",
+            "quantity": "8",
+            "unit": "meter",
+            "unit_price": "155"
+          },
+          {
+            "product_name": "silk",
+            "quantity": "2",
+            "unit": "meter",
+            "unit_price": "300"
+          }
+        ],
+        "missing_fields": [],
+        "ambiguities": []
+      },
+      "customer_id": "customer-sharma",
+      "customer_candidates": [
+        "customer-sharma"
+      ],
+      "resolved_items": [
+        {
+          "product_name": "cotton",
+          "quantity": "8",
+          "unit": "meter",
+          "unit_price": "155",
+          "product_id": "product-cotton",
+          "candidates": [
+            "product-cotton"
+          ],
+          "gst_rate": "5",
+          "hsn": null
+        },
+        {
+          "product_name": "silk",
+          "quantity": "2",
+          "unit": "meter",
+          "unit_price": "300",
+          "product_id": "product-silk",
+          "candidates": [
+            "product-silk"
+          ],
+          "gst_rate": "5",
+          "hsn": null
+        }
+      ],
+      "defaults_used": [],
+      "clarification_questions": [],
+      "demonstration": true,
+      "executed": false,
+      "source": "gemini",
+      "intents": [
+        "CREATE_INVOICE"
+      ]
+    },
+    "usage": {
+      "model": "gemini-3.5-flash-lite",
+      "success": true,
+      "input_tokens": 477,
+      "output_tokens": 155,
+      "total_tokens": 632,
+      "cost": null,
+      "status": 200,
+      "latency_ms": 1765.21
+    }
+  },
+  "Patel \u0aa8\u0ac7 9 meter polyester 95 \u0aa8\u0abe rate \u0aac\u0abf\u0ab2 \u0aac\u0aa8\u0abe\u0ab5\u0acb": {
+    "response": {
+      "extracted": {
+        "intent": "CREATE_INVOICE",
+        "customer_name": "Patel",
+        "items": [
+          {
+            "product_name": "polyester",
+            "quantity": "9",
+            "unit": "meter",
+            "unit_price": "95"
+          }
+        ],
+        "missing_fields": [],
+        "ambiguities": []
+      },
+      "customer_id": "customer-patel",
+      "customer_candidates": [
+        "customer-patel"
+      ],
+      "resolved_items": [
+        {
+          "product_name": "polyester",
+          "quantity": "9",
+          "unit": "meter",
+          "unit_price": "95",
+          "product_id": "product-polyester",
+          "candidates": [
+            "product-polyester"
+          ],
+          "gst_rate": "5",
+          "hsn": null
+        }
+      ],
+      "defaults_used": [],
+      "clarification_questions": [],
+      "demonstration": true,
+      "executed": false,
+      "source": "gemini",
+      "intents": [
+        "CREATE_INVOICE"
+      ]
+    },
+    "usage": {
+      "model": "gemini-3.5-flash-lite",
+      "success": true,
+      "input_tokens": 467,
+      "output_tokens": 113,
+      "total_tokens": 580,
+      "cost": null,
+      "status": 200,
+      "latency_ms": 2253.9
+    }
+  },
+  "Krishna \u0915\u094b 12 meter cotton 120 rate \u0938\u0947 \u092c\u093f\u0932 \u092c\u0928\u093e\u0913": {
+    "response": {
+      "extracted": {
+        "intent": "CREATE_INVOICE",
+        "customer_name": "Krishna",
+        "items": [
+          {
+            "product_name": "cotton",
+            "quantity": "12",
+            "unit": "meter",
+            "unit_price": "120"
+          }
+        ],
+        "missing_fields": [],
+        "ambiguities": []
+      },
+      "customer_id": "customer-krishna",
+      "customer_candidates": [
+        "customer-krishna"
+      ],
+      "resolved_items": [
+        {
+          "product_name": "cotton",
+          "quantity": "12",
+          "unit": "meter",
+          "unit_price": "120",
+          "product_id": "product-cotton",
+          "candidates": [
+            "product-cotton"
+          ],
+          "gst_rate": "5",
+          "hsn": null
+        }
+      ],
+      "defaults_used": [],
+      "clarification_questions": [],
+      "demonstration": true,
+      "executed": false,
+      "source": "gemini",
+      "intents": [
+        "CREATE_INVOICE"
+      ]
+    },
+    "usage": {
+      "model": "gemini-3.5-flash-lite",
+      "success": true,
+      "input_tokens": 467,
+      "output_tokens": 113,
+      "total_tokens": 580,
+      "cost": null,
+      "status": 200,
+      "latency_ms": 2543.64
+    }
+  },
+  "Invoice for Sharma 4x pencils and 3x erasers": {
+    "response": {
+      "extracted": {
+        "intent": "CREATE_INVOICE",
+        "customer_name": "Sharma",
+        "items": [
+          {
+            "product_name": "pencils",
+            "quantity": "4",
+            "unit": null,
+            "unit_price": null
+          },
+          {
+            "product_name": "erasers",
+            "quantity": "3",
+            "unit": null,
+            "unit_price": null
+          }
+        ],
+        "missing_fields": [
+          "items.0.unit",
+          "items.0.unit_price",
+          "items.1.unit",
+          "items.1.unit_price"
+        ],
+        "ambiguities": []
+      },
+      "customer_id": "customer-sharma",
+      "customer_candidates": [
+        "customer-sharma"
+      ],
+      "resolved_items": [
+        {
+          "product_name": "pencils",
+          "quantity": "4",
+          "unit": null,
+          "unit_price": null,
+          "product_id": null,
+          "candidates": [],
+          "gst_rate": null,
+          "hsn": null
+        },
+        {
+          "product_name": "erasers",
+          "quantity": "3",
+          "unit": null,
+          "unit_price": null,
+          "product_id": null,
+          "candidates": [],
+          "gst_rate": null,
+          "hsn": null
+        }
+      ],
+      "defaults_used": [],
+      "clarification_questions": [
+        "Specify a catalogue product for item 1.",
+        "Provide unit for item 1.",
+        "Provide unit_price for item 1.",
+        "Specify a catalogue product for item 2.",
+        "Provide unit for item 2.",
+        "Provide unit_price for item 2."
+      ],
+      "demonstration": true,
+      "executed": false,
+      "source": "gemini",
+      "intents": [
+        "CREATE_INVOICE"
+      ]
+    },
+    "usage": {
+      "model": "gemini-3.5-flash-lite",
+      "success": true,
+      "input_tokens": 464,
+      "output_tokens": 149,
+      "total_tokens": 613,
+      "cost": null,
+      "status": 200,
+      "latency_ms": 4283.38
+    }
+  },
+  "\u0aaa\u0a9f\u0ac7\u0ab2 \u0aae\u0abe\u0a9f\u0ac7 \u0ab8\u0abe\u0aa1\u0abe \u0aa4\u0acd\u0ab0\u0aa3\u0ab8\u0acb \u0aae\u0ac0\u0a9f\u0ab0 \u0a95\u0acb\u0a9f\u0aa8\u0aa8\u0ac1\u0a82 \u0aac\u0abf\u0ab2 \u0aac\u0aa8\u0abe\u0ab5\u0acb": {
+    "response": {
+      "extracted": {
+        "intent": "CREATE_INVOICE",
+        "customer_name": "\u0aaa\u0a9f\u0ac7\u0ab2",
+        "items": [
+          {
+            "product_name": "\u0a95\u0acb\u0a9f\u0aa8",
+            "quantity": "350",
+            "unit": "meter",
+            "unit_price": null
+          }
+        ],
+        "missing_fields": [
+          "items.0.unit_price"
+        ],
+        "ambiguities": []
+      },
+      "customer_id": "customer-patel",
+      "customer_candidates": [
+        "customer-patel"
+      ],
+      "resolved_items": [
+        {
+          "product_name": "\u0a95\u0acb\u0a9f\u0aa8",
+          "quantity": "350",
+          "unit": "meter",
+          "unit_price": "150.00",
+          "product_id": "product-cotton",
+          "candidates": [
+            "product-cotton"
+          ],
+          "gst_rate": "5",
+          "hsn": null
+        }
+      ],
+      "defaults_used": [
+        "items.0.unit_price"
+      ],
+      "clarification_questions": [],
+      "demonstration": true,
+      "executed": false,
+      "source": "gemini",
+      "intents": [
+        "CREATE_INVOICE"
+      ]
+    },
+    "usage": {
+      "model": "gemini-3.5-flash-lite",
+      "success": true,
+      "input_tokens": 469,
+      "output_tokens": 114,
+      "total_tokens": 583,
+      "cost": null,
+      "status": 200,
+      "latency_ms": 2589.07
+    }
+  },
+  "\u0915\u0943\u0937\u094d\u0923 \u0915\u094b \u0922\u093e\u0908 \u0938\u094c \u092e\u0940\u091f\u0930 \u0938\u093f\u0932\u094d\u0915 \u0915\u093e \u092c\u093f\u0932 \u092c\u0928\u093e\u0913": {
+    "response": {
+      "extracted": {
+        "intent": "CREATE_INVOICE",
+        "customer_name": "\u0915\u0943\u0937\u094d\u0923",
+        "items": [
+          {
+            "product_name": "\u0938\u093f\u0932\u094d\u0915",
+            "quantity": "250",
+            "unit": "meter",
+            "unit_price": null
+          }
+        ],
+        "missing_fields": [
+          "items.0.unit_price"
+        ],
+        "ambiguities": []
+      },
+      "customer_id": "customer-krishna",
+      "customer_candidates": [
+        "customer-krishna"
+      ],
+      "resolved_items": [
+        {
+          "product_name": "\u0938\u093f\u0932\u094d\u0915",
+          "quantity": "250",
+          "unit": "meter",
+          "unit_price": "350.00",
+          "product_id": "product-silk",
+          "candidates": [
+            "product-silk"
+          ],
+          "gst_rate": "5",
+          "hsn": null
+        }
+      ],
+      "defaults_used": [
+        "items.0.unit_price"
+      ],
+      "clarification_questions": [],
+      "demonstration": true,
+      "executed": false,
+      "source": "gemini",
+      "intents": [
+        "CREATE_INVOICE"
+      ]
+    },
+    "usage": {
+      "model": "gemini-3.5-flash-lite",
+      "success": true,
+      "input_tokens": 462,
+      "output_tokens": 113,
+      "total_tokens": 575,
+      "cost": null,
+      "status": 200,
+      "latency_ms": 1495.31
+    }
+  },
+  "Make invoice for Patel 20 meter cotton at 100 payment mat likhna": {
+    "response": {
+      "extracted": {
+        "intent": "CREATE_INVOICE",
+        "customer_name": "Patel",
+        "items": [
+          {
+            "product_name": "cotton",
+            "quantity": "20",
+            "unit": "meter",
+            "unit_price": "100"
+          }
+        ],
+        "missing_fields": [],
+        "ambiguities": []
+      },
+      "customer_id": "customer-patel",
+      "customer_candidates": [
+        "customer-patel"
+      ],
+      "resolved_items": [
+        {
+          "product_name": "cotton",
+          "quantity": "20",
+          "unit": "meter",
+          "unit_price": "100",
+          "product_id": "product-cotton",
+          "candidates": [
+            "product-cotton"
+          ],
+          "gst_rate": "5",
+          "hsn": null
+        }
+      ],
+      "defaults_used": [],
+      "clarification_questions": [],
+      "demonstration": true,
+      "executed": false,
+      "source": "gemini",
+      "intents": [
+        "CREATE_INVOICE"
+      ]
+    },
+    "usage": {
+      "model": "gemini-3.5-flash-lite",
+      "success": true,
+      "input_tokens": 469,
+      "output_tokens": 114,
+      "total_tokens": 583,
+      "cost": null,
+      "status": 200,
+      "latency_ms": 4825.33
+    }
+  },
+  "Sharma \u0aae\u0abe\u0a9f\u0ac7 5 meter silk \u0915\u093e bill \u092c\u0928\u093e\u0913 rate 280": {
+    "response": {
+      "extracted": {
+        "intent": "CREATE_INVOICE",
+        "customer_name": "Sharma",
+        "items": [
+          {
+            "product_name": "silk",
+            "quantity": "5",
+            "unit": "meter",
+            "unit_price": "280"
+          }
+        ],
+        "missing_fields": [],
+        "ambiguities": []
+      },
+      "customer_id": "customer-sharma",
+      "customer_candidates": [
+        "customer-sharma"
+      ],
+      "resolved_items": [
+        {
+          "product_name": "silk",
+          "quantity": "5",
+          "unit": "meter",
+          "unit_price": "280",
+          "product_id": "product-silk",
+          "candidates": [
+            "product-silk"
+          ],
+          "gst_rate": "5",
+          "hsn": null
+        }
+      ],
+      "defaults_used": [],
+      "clarification_questions": [],
+      "demonstration": true,
+      "executed": false,
+      "source": "gemini",
+      "intents": [
+        "CREATE_INVOICE"
+      ]
+    },
+    "usage": {
+      "model": "gemini-3.5-flash-lite",
+      "success": true,
+      "input_tokens": 466,
+      "output_tokens": 112,
+      "total_tokens": 578,
+      "cost": null,
+      "status": 200,
+      "latency_ms": 2069.36
+    }
+  }
+}

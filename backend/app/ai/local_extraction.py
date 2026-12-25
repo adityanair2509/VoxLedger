@@ -4,6 +4,8 @@ import unicodedata
 from pydantic import ValidationError
 from app.schemas.models import ExtractionResult, ExtractedItem, Intent
 
+from app.ai.numbers import number
+
 
 def aliases(records):
     return "|".join(re.escape(v) for v in sorted(
@@ -14,10 +16,9 @@ def local_extract(message, catalogue):
     text = " ".join(unicodedata.normalize("NFC", message.text).split()).rstrip(".!")
     customers = aliases(catalogue.list_customers())
     products = aliases(catalogue.list_products())
-    number = r"\d+(?:\.\d+)?"
-    item = rf"(?P<quantity>{number}) (?P<unit>meter) (?P<product>{products}) (?P<price>{number})(?: na rate| ના rate| rate से)?"
+    item = rf"(?P<quantity>.{{1,60}}?) (?P<unit>meter) (?P<product>{products}) (?:at )?(?P<price>.{{1,60}}?)(?: na rate| ના rate| rate से| na bhav ma)?"
     patterns = [
-        rf"(?P<customer>{customers}) (?:ne|ને|को) (?P<items>.+) (?:bill banavo|બિલ બનાવો|बिल बनाओ)",
+        rf"(?P<customer>{customers}) (?:ne|ને|को) (?P<items>.+) (?:bill banavo|બિલ બનાવો|बिल बनाओ|aapo bill)",
         rf"Make an invoice for (?P<customer>{customers}) for (?P<items>.+)",
     ]
     for pattern in patterns:
@@ -27,15 +28,18 @@ def local_extract(message, catalogue):
         parts = re.split(r" (?:and|ane|અને|और) ", match["items"], flags=re.IGNORECASE)
         items = []
         for part in parts:
-            parsed = re.fullmatch(item.replace(" (?P<price>", " (?:at )?(?P<price>"), part, re.IGNORECASE)
+            parsed = re.fullmatch(item, part, re.IGNORECASE)
             if not parsed:
                 return None
-            items.append(dict(product_name=parsed["product"], quantity=parsed["quantity"],
-                              unit=parsed["unit"], unit_price=parsed["price"]))
+            quantity = number(parsed["quantity"])
+            price = number(parsed["price"])
+            if quantity is None or price is None:
+                return None
+            items.append(dict(product_name=parsed["product"], quantity=quantity,
+                              unit=parsed["unit"], unit_price=price))
         try:
             return ExtractionResult(intent=Intent.CREATE_INVOICE, customer_name=match["customer"],
                                     items=[ExtractedItem(**item) for item in items])
         except ValidationError:
             return None
     return None
-

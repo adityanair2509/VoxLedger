@@ -1,0 +1,25 @@
+group,text,items
+gu,પટેલ માટે સાત મીટર કોટન ભાવ દોઢસો બિલ બનાવો,Cotton:7:150
+gu,શર્મા ને ૧૩ મીટર સિલ્ક ૩૨૧ ના rate બિલ બનાવો,Silk:13:321
+gu,કૃષ્ણ માટે બે મીટર કોટન ભાવ અઢીસો બિલ બનાવો,Cotton:2:250
+gu,પટેલ માટે નવ મીટર સિલ્ક ભાવ સાડા ત્રણસો બિલ બનાવો,Silk:9:350
+hi,शर्मा को आठ मीटर कॉटन दर डेढ़ सौ बिल बनाओ,Cotton:8:150
+hi,पटेल को १७ मीटर सिल्क दर ढाई सौ बिल बनाओ,Silk:17:250
+hi,कृष्ण को तीन मीटर कॉटन दर सवा दो सौ बिल बनाओ,Cotton:3:225
+hi,पटेल को पाँच मीटर सिल्क दर साढ़े तीन सौ बिल बनाओ,Silk:5:350
+en,Invoice Patel for twelve meters of cotton at one hundred and sixty,Cotton:12:160
+en,Make an invoice for Krishna for 3.75 meter silk at 273.40,Silk:3.75:273.4
+en,Bill Sharma for two meters of silk at three hundred and fifty,Silk:2:350
+en,Invoice Patel for 7 meters of cotton at 81 and 9 meters of silk at 307,Cotton:7:81|Silk:9:307
+roman,Sharma ne saat meter cotton dodh so na rate bill banavo,Cotton:7:150
+roman,Patel ko paanch meter silk rate dhai sau bill banao,Silk:5:250
+roman,Krishna ne tran meter cotton adhi so na rate bill banavo,Cotton:3:250
+roman,Patel ko nau meter cotton rate dedh sau bill banao,Cotton:9:150
+mixed,Sharma ને ૧૧ meter cotton દોઢ સો ના rate બિલ બનાવો,Cotton:11:150
+mixed,Krishna को બે meter silk rate ढाई सौ बिल बनाओ,Silk:2:250
+mixed,Patel ne 9 meter cotton at 121 ane 4 meter silk at 312 bill banavo,Cotton:9:121|Silk:4:312
+mixed,शर्मा માટે પાંચ meter cotton ભાવ ૧૬૫ બિલ બનાવો,Cotton:5:165
+unknown,Invoice Patel for 4 meters of cotton at dhodhsauu,Cotton:4:150
+unknown,Patel ko paanchhzz meter silk rate 310 bill banao,Silk:5:310
+unknown,Sharma ne 6 meter cotton adhisssoo na rate bill banavo,Cotton:6:250
+unknown,Invoice Sharma for sevvennn meters of silk at 340,Silk:7:340

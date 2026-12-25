@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
+from typing import Literal
 from app.ai.extraction import extract
 from app.ai.intent import Message, classify, route
 from app.ai.provider import provider_for
@@ -28,9 +29,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     provider = provider_for(config, config.llm_provider or "local")
 
     @application.post("/api/v1/ai/extract", tags=["AI"])
-    def extract_text(message: Message, request: Request):
+    def extract_text(message: Message, request: Request, selected_intent: Literal["CREATE_INVOICE"] | None = None):
         try:
-            return extract(message, provider, request.app.state.catalogue)
+            return extract(message, provider, request.app.state.catalogue, selected_intent=selected_intent)
         except RuntimeError:
             raise HTTPException(502, "Extraction unavailable or invalid. Please clarify and retry.") from None
 
