@@ -4,11 +4,15 @@ From the repository root, with the project's Python environment active, run
 `python -m uvicorn frontend.preview:app --app-dir backend` and open http://127.0.0.1:8000.
 The preview serves the frontend alongside the existing API. Choose a billing note language and select **Use example** for a local demo.
 
-## Sunday MVP
+## Phase 1 MVP
+
+The desk uses plain JavaScript for Phase 1. It runs without a frontend build step.
 
 The shopkeeper enters the sale in the desk. **Extract bill** submits one note to the existing extraction endpoint. **Check intent** is optional and may incur its own provider request. The desk displays the returned items and questions. The shopkeeper can also fill the form manually.
 
-After confirmation, the desk formats a short message from the confirmed invoice number, customer and total. Select English, Hindi, Gujarati or Hinglish, enter the recipient in international format, verify permission, then choose **Open WhatsApp draft**. The shopkeeper attaches the available invoice and presses Send in WhatsApp. Opening the link gives no delivery receipt. The number is entered for the current share and included in the WhatsApp link.
+After confirmation, use **Download PDF** to fetch the invoice. If the PDF service rejects the download, the desk shows the reason beside the button.
+
+The desk also formats a short message from the confirmed invoice number, customer and total. Select English, Hindi, Gujarati or Hinglish, enter the recipient in international format, verify permission, then choose **Open WhatsApp draft**. The shopkeeper attaches the available invoice and presses Send in WhatsApp. Opening the link gives no delivery receipt. The number is entered for the current share and included in the WhatsApp link.
 
 ## Proposed WhatsApp conversation
 

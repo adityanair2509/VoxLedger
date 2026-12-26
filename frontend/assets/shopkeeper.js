@@ -182,12 +182,25 @@ function renderRows() {
     };
     product.onchange = () => {
       row.product_id = product.value;
+      row.sourceName = undefined;
       const next = state.products.find((item) => item.product_id === row.product_id);
-      row.unit_price = row.checks.some((check) => check.field.endsWith(".unit_price"))
-        ? "" : next?.default_price ?? "";
+      row.unit_price = next?.default_price ?? "";
       row.catalogueRate = row.unit_price !== "";
-      rate.value = row.unit_price;
-      describeProduct();
+
+      const rateCheck = row.checks.find((check) => check.field.endsWith(".unit_price"));
+      if (rateCheck) {
+        const itemNumber = Number(rateCheck.field.split(".")[1]) + 1;
+        row.checks = row.checks.filter((check) => check !== rateCheck);
+        const questions = state.questions.filter((question) =>
+          !(question.startsWith("Item " + itemNumber + " ") && question.includes("Which rate should I use?")) &&
+          !question.startsWith("Confirm unit_price for item " + itemNumber + "(") &&
+          !question.startsWith("Confirm unit_price for item " + itemNumber + " ")
+        );
+        if (questions.length !== state.questions.length) renderQuestions(questions);
+      }
+
+      renderRows();
+      container.children[index].querySelector("select").focus();
       updateSummary();
     };
     quantity.oninput = () => { row.quantity = quantity.value.trim(); updateSummary(); };
@@ -265,6 +278,7 @@ function updateSummary() {
   $("note-panel").hidden = Boolean(draft);
   $("new-bill").hidden = !closed();
   $("delivery").hidden = draft?.state !== "CONFIRMED";
+  $("download-pdf").disabled = !draft?.invoice_id;
   if (!draft) $("summary-note").textContent = "Save a draft to calculate GST and totals.";
   else if (dirty) $("summary-note").textContent = "Save your changes to update the totals.";
   else if (draft.invoice_number) $("summary-note").textContent = draft.invoice_number;
@@ -368,6 +382,7 @@ async function extract(selected = false) {
 function reset() {
   state.draft = null;
   $("share").reset();
+  $("pdf-error").hidden = true;
   state.rows = [];
   sessionStorage.removeItem("voxledger.draft");
   $("draft-form").reset();
@@ -450,6 +465,36 @@ for (const action of ["confirm", "cancel"]) {
 }
 for (const option of $("language").options) $("share-language").add(option.cloneNode(true));
 $("share-language").onchange = renderWhatsAppPreview;
+$("download-pdf").onclick = () => run(async () => {
+  const draft = state.draft;
+  if (draft?.state !== "CONFIRMED" || !draft.invoice_id) return;
+  const status = $("pdf-error");
+  status.hidden = true;
+
+  try {
+    const response = await fetch("/api/v1/invoices/" + encodeURIComponent(draft.invoice_id) + "/pdf");
+    if (!response.ok) {
+      const error = await response.json().catch(() => null);
+      const reason = typeof error?.detail === "string" ? error.detail : "Server returned HTTP " + response.status + ".";
+      throw new Error(reason);
+    }
+    const pdf = await response.blob();
+    if (pdf.type !== "application/pdf" || !pdf.size) throw new Error("The server returned an invalid PDF.");
+    const url = URL.createObjectURL(pdf);
+    const link = node("a");
+    link.href = url;
+    link.download = (draft.invoice_number || draft.invoice_id) + ".pdf";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (error) {
+    status.textContent = "Invoice PDF unavailable. " + (error instanceof TypeError
+      ? "Check your connection and try again."
+      : error.message);
+    status.hidden = false;
+  }
+});
 $("share").onsubmit = (event) => {
   event.preventDefault();
   if (state.draft?.state !== "CONFIRMED") return;
