@@ -12,10 +12,32 @@ def aliases(records):
         {v for record in records for v in [record.name, *record.aliases]}, key=len, reverse=True))
 
 
+def purchase_lines(text):
+    request = re.fullmatch(
+        r"make a bill for customer name (.+?) (?:issne|isne|usne) (.+) (?:lia|liya) hai",
+        text, re.I)
+    if not request:
+        return None
+    lines = []
+    for part in re.split(r" (?=[0-9]+x )", request[2], flags=re.I):
+        line = re.fullmatch(r"([1-9][0-9]{0,7})x (.+)", part, re.I)
+        if not line:
+            return None
+        lines.append(line.groups())
+    return request[1], lines
+
+
 def local_extract(message, catalogue):
     text = " ".join(unicodedata.normalize("NFC", message.text).split()).rstrip(".!")
     customers = aliases(catalogue.list_customers())
     products = aliases(catalogue.list_products())
+    purchase = purchase_lines(text)
+    if purchase and products and re.fullmatch(customers, purchase[0], re.I):
+        customer, lines = purchase
+        if all(re.fullmatch(products, name, re.I) for _, name in lines):
+            return ExtractionResult(
+                intent=Intent.CREATE_INVOICE, customer_name=customer,
+                items=[ExtractedItem(product_name=name, quantity=qty) for qty, name in lines])
     item = rf"(?P<quantity>.{{1,60}}?) (?P<unit>meter) (?P<product>{products}) (?:at )?(?P<price>.{{1,60}}?)(?: na rate| ના rate| rate से| na bhav ma)?"
     patterns = [
         rf"(?P<customer>{customers}) (?:ne|ને|को) (?P<items>.+) (?:bill banavo|બિલ બનાવો|बिल बनाओ|aapo bill)",
