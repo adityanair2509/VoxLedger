@@ -1,4 +1,5 @@
 """Demo invoice review. Each revision stores its own tax and price snapshot."""
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Annotated
 from uuid import UUID, uuid4
@@ -88,7 +89,7 @@ def build(data, catalogue, previous=None):
                 source = "catalogue"
             draft.items.append(BillingLine(product_id=product.product_id, product_name=product.name,
                                            quantity=item.quantity, unit=product.unit, unit_price=price,
-                                           price_source=source, gst_rate=product.gst_rate))
+                                           price_source=source, gst_rate=product.gst_rate, hsn=product.hsn))
     if not draft.items:
         draft.missing_fields.append("items")
     for index, line in enumerate(draft.items):
@@ -156,6 +157,9 @@ def decide(request, draft_id, revision, target):
             raise HTTPException(409, "Complete the draft before confirming")
         draft.invoice_id = uuid4()
         draft.invoice_number = f"DEMO-{draft.invoice_id.hex.upper()}"
+        draft.invoice_date = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
+        draft.business_snapshot = request.app.state.catalogue.get_business()
+        draft.customer_snapshot = request.app.state.catalogue.get_customer(draft.customer_id)
     draft.state = target
     draft.revision += 1
     try:

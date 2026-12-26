@@ -69,6 +69,13 @@ class InMemoryDraftRepository:
             draft = self._drafts.get(draft_id)
             return draft.model_copy(deep=True) if draft else None
 
+    def get_invoice(self, invoice_id: UUID) -> InvoiceDraft | None:
+        with self._lock:
+            for draft in self._drafts.values():
+                if draft.invoice_id == invoice_id and draft.state.value == "CONFIRMED":
+                    return draft.model_copy(deep=True)
+        return None
+
     def replace(self, draft: InvoiceDraft, expected_revision: int) -> InvoiceDraft:
         validated = InvoiceDraft.model_validate(draft.model_dump())
         with self._lock:

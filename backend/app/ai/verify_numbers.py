@@ -2,6 +2,7 @@
 import re
 
 from app.ai.numbers import number
+from app.ai.local_extraction import purchase_lines
 from app.ai.corrections import reviewed
 from decimal import Decimal
 
@@ -10,6 +11,12 @@ def source_lines(text, customer, products):
     if not customer or not products or any(not name for name in products):
         return []
     # Anchor the whole request. Unrecognized clauses cannot supply trusted values.
+    purchase = purchase_lines(text)
+    if purchase and purchase[0].casefold() == customer.casefold():
+        lines = purchase[1]
+        if [name.casefold() for _, name in lines] == [name.casefold() for name in products]:
+            return [(qty, None, None) for qty, _ in lines]
+        return []
     buyer = re.escape(customer)
     prefix = rf"(?:(?:make an invoice|invoice|bill|please bill) (?:for )?{buyer} (?:for )?|{buyer} (?:ne|ને|को|ko|માટે) )"
     match = re.fullmatch(prefix + r"(.+?)(?: bill banavo| bill banao| बिल बनाओ| બિલ બનાવો| aapo bill)?",

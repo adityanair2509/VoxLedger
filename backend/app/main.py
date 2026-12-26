@@ -8,7 +8,10 @@ from app.ai.intent import Message, classify, route
 from app.ai.provider import provider_for
 
 from app.core.config import Settings
-from app.billing import router
+from app.billing import router, DraftInput, create_draft, Line
+from app.schemas.models import InvoiceDraft, SupplyType
+from pydantic import ValidationError
+from app.invoice_pdf import router as pdf_router
 from app.repositories.mock import InMemoryDraftRepository, JsonCatalogueRepository
 from app.schemas.models import HealthResponse, Customer, Product
 from fastapi import Body
@@ -82,7 +85,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def classify_text(message: Message):
         return route(classify(message, provider))
 
+    @application.post("/api/v1/invoices/draft/from-message", status_code=201, tags=["Invoice drafts"])
+    def draft_from_message(request: Request, supply_type: SupplyType, message: Message = Body(examples=[{
+        "text": "Make a bill for customer name Athrav issne 2x pringles 4x dairy milk 2x books 10x pen lia hai"
+    }])) -> InvoiceDraft:
+        """Choose supply type, review the returned totals, then confirm using draft_id and revision."""
+        if message.active_draft:
+            raise HTTPException(422, "Review the active draft first")
+        result = extract_text(message, request, None)
+        items = result.get("resolved_items", [])
+        if (result.get("extracted", {}).get("intent") != "CREATE_INVOICE"
+                or not result.get("customer_id") or not items or result.get("confirmation_required")
+                or result.get("clarification_questions")
+                or any(not item["product_id"] or item["quantity"] is None or item["unit_price"] is None
+                       for item in items)):
+            raise HTTPException(422, result.get("clarification_questions") or
+                                result.get("clarification") or "Clarify the customer, products and amounts")
+        try:
+            data = DraftInput(customer_id=result["customer_id"], supply_type=supply_type,
+                              items=[Line(product_id=item["product_id"], quantity=item["quantity"],
+                                          unit_price=raw["unit_price"]) if raw["unit_price"] is not None
+                                     else Line(product_id=item["product_id"], quantity=item["quantity"])
+                                     for item, raw in zip(items, result["extracted"]["items"], strict=True)])
+        except ValidationError as exc:
+            raise HTTPException(422, exc.errors(include_input=False, include_context=False)) from None
+        return create_draft(request, data)
+
     application.include_router(router)
+    application.include_router(pdf_router)
     return application
 
 

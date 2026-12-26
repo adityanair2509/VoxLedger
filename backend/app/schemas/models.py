@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 from typing import Annotated, Literal
@@ -103,6 +104,7 @@ class ExtractionResult(Model):
 class BillingLine(ExtractedItem):
     model_config = ConfigDict(from_attributes=True)
     product_id: Text | None = None
+    hsn: Text | None = None
     gst_rate: TaxRate | None = None
     price_source: Literal["explicit", "catalogue"] | None = None
     taxable: Money | None = None
@@ -133,6 +135,9 @@ class InvoiceDraft(Model):
     totals: Totals | None = None
     invoice_id: UUID | None = None
     invoice_number: str | None = None
+    invoice_date: date | None = None
+    business_snapshot: BusinessProfile | None = None
+    customer_snapshot: Customer | None = None
     demonstration: Literal[True] = True
     missing_fields: list[Text] = Field(default_factory=list)
     ambiguities: list[Text] = Field(default_factory=list)
