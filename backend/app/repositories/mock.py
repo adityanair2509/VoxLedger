@@ -11,6 +11,19 @@ class JsonCatalogueRepository:
 
     def __init__(self, path: Path) -> None:
         self._catalogue = Catalogue.model_validate_json(path.read_text(encoding="utf-8"))
+        self._lock = RLock()
+
+    def add_customer(self, customer: Customer):
+        with self._lock:
+            if self.get_customer(customer.customer_id):
+                raise ValueError("Customer ID already exists")
+            self._catalogue.customers.append(customer.model_copy(deep=True))
+
+    def add_product(self, product: Product):
+        with self._lock:
+            if self.get_product(product.product_id):
+                raise ValueError("Product ID already exists")
+            self._catalogue.products.append(product.model_copy(deep=True))
 
     def get_business(self) -> BusinessProfile:
         return self._catalogue.business.model_copy(deep=True)
@@ -64,6 +77,8 @@ class InMemoryDraftRepository:
                 raise DraftNotFoundError(validated.draft_id)
             if current.revision != expected_revision:
                 raise DraftConflictError("Draft revision has changed")
+            if current.state.value in ("CONFIRMED", "CANCELLED"):
+                raise DraftConflictError("Draft is closed")
             if validated.revision != expected_revision + 1:
                 raise DraftConflictError("Replacement must increment revision by one")
             self._drafts[validated.draft_id] = validated.model_copy(deep=True)

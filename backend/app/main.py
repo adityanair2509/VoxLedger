@@ -3,12 +3,22 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
 from typing import Literal
 from app.ai.extraction import extract
+from app.ai.corrections import Correction, suggest
 from app.ai.intent import Message, classify, route
 from app.ai.provider import provider_for
 
 from app.core.config import Settings
+from app.billing import router
 from app.repositories.mock import InMemoryDraftRepository, JsonCatalogueRepository
-from app.schemas.models import HealthResponse
+from app.schemas.models import HealthResponse, Customer, Product
+from fastapi import Body
+from pydantic import Field
+from decimal import Decimal
+
+
+class PricedProduct(Product):
+    default_price: Decimal = Field(ge=0, max_digits=12, decimal_places=2)
+    gst_rate: Decimal = Field(ge=0, le=100, decimal_places=2)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -28,6 +38,39 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     provider = provider_for(config, config.llm_provider or "local")
 
+    @application.get("/api/v1/customers", tags=["Catalogue"])
+    def customers(request: Request) -> list[Customer]:
+        return request.app.state.catalogue.list_customers()
+
+    @application.post("/api/v1/customers", tags=["Catalogue"], status_code=201)
+    def add_customer(request: Request, customer: Customer = Body(examples=[
+            {"customer_id": "customer-hriday", "name": "Hriday"}])) -> Customer:
+        """Add a demo customer for this server session."""
+        try:
+            request.app.state.catalogue.add_customer(customer)
+        except ValueError as error:
+            raise HTTPException(409, str(error)) from None
+        return customer
+
+    @application.get("/api/v1/products", tags=["Catalogue"])
+    def products(request: Request) -> list[Product]:
+        return request.app.state.catalogue.list_products()
+
+    @application.post("/api/v1/products", tags=["Catalogue"], status_code=201)
+    def add_product(request: Request, product: PricedProduct = Body(examples=[
+            {"product_id": "product-beattles", "name": "Beattles", "unit": "piece",
+             "default_price": "180.00", "gst_rate": "5"}])) -> Product:
+        """Add a demo product for this session. Supply a tax-exclusive rate and demo GST percentage."""
+        try:
+            request.app.state.catalogue.add_product(product)
+        except ValueError as error:
+            raise HTTPException(409, str(error)) from None
+        return product
+
+    @application.post("/api/v1/ai/number-feedback", tags=["AI"])
+    def number_feedback(correction: Correction, request: Request):
+        return suggest(request.app.state.catalogue.get_business().business_id, correction)
+
     @application.post("/api/v1/ai/extract", tags=["AI"])
     def extract_text(message: Message, request: Request, selected_intent: Literal["CREATE_INVOICE"] | None = None):
         try:
@@ -39,6 +82,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def classify_text(message: Message):
         return route(classify(message, provider))
 
+    application.include_router(router)
     return application
 
 
