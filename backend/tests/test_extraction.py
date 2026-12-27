@@ -36,3 +36,36 @@ def test_invalid_provider_numbers(catalogue):
     with pytest.raises(RuntimeError):
         extract(Message(text="make bill"),Provider(),catalogue)
 
+
+
+@pytest.mark.parametrize("note, verified", [
+    ("Patel invoice, 18 meters silk", True),
+    ("Patel invoice, 19 meters silk", False),
+    ("Patel invoice, 18 meters silk at 500", False),
+    ("Patel invoice, 18 meters silk and 3 meters cotton", False),
+])
+def test_remote_quantity_requires_independent_evidence(catalogue, note, verified):
+    class Provider:
+        def generate(self, *args):
+            return dict(intent="CREATE_INVOICE", intents=["CREATE_INVOICE"], customer_name="Patel",
+                        items=[dict(product_name="silk", quantity="18", unit="meter", unit_price=None)],
+                        missing_fields=[], ambiguities=[])
+
+    result = extract(Message(text=note), Provider(), catalogue, rules=False)
+    assert (result["resolved_items"][0]["quantity"] == "18") == verified
+
+
+@pytest.mark.parametrize("note, verified", [
+    ("Please bill Patel for 18 meters silk", True),
+    ("Please bill Patel for 19 meters silk", False),
+    ("Please bill Patel for 18 meters silk, paid 900", False),
+    ("Please bill Patel for 18 meters silk at 400", False),
+])
+def test_product_span_evidence(catalogue, note, verified):
+    class Provider:
+        def generate(self, *args):
+            return dict(intent="CREATE_INVOICE", intents=["CREATE_INVOICE"], customer_name="Patel",
+                        items=[dict(product_name="silk", quantity="18", unit="meter", unit_price=None)],
+                        missing_fields=[], ambiguities=[])
+    result = extract(Message(text=note), Provider(), catalogue, rules=False)
+    assert (not result["clarification_questions"]) == verified

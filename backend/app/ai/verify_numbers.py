@@ -59,6 +59,47 @@ def verify(message, result, catalogue, normalize, matches):
         customer = next((v for v in sorted([candidates[0].name, *candidates[0].aliases], key=len, reverse=True)
                          if f" {normalize(v)} " in f" {folded} "), customer)
     lines = source_lines(text, customer, names)
+    # Validate a single explicit length independently of the provider's reading.
+    # Consume the entire note so another amount or action cannot be dropped.
+    if not lines and len(names) == 1 and len(candidates) == 1 and names[0]:
+        records = matches(names[0], products)
+        if len(records) == 1 and records[0].unit == "meter":
+            buyers = "|".join(re.escape(a) for a in [candidates[0].name, *candidates[0].aliases])
+            goods = "|".join(re.escape(a) for a in [records[0].name, *records[0].aliases])
+            buyer = rf"(?:{buyers})(?: (?:के नाम|के लिए|માટે|ko|ke liye))?"
+            product = rf"(?:{goods})(?:નું)?"
+            length = r"(?P<qty>[^ ,]+) (?:meters?|metres?|मीटर|મીટર)"
+            invoice = r"(?:bill|invoice|बिल|બિલ)(?: बनाओ| बना दीजिए| બનાવો| બનાવી આપો| જોઈએ| चाहिए| please)?"
+            patterns = [
+                rf"{buyer} {length} {product} (?:का |ka )?{invoice}",
+                rf"{buyer} {invoice},? {length} {product}",
+                rf"{buyer} {invoice},? {product} {length}",
+                rf"{buyer} needs an invoice, {product} {length} please",
+            ]
+            for pattern in patterns:
+                match = re.fullmatch(pattern, text, re.I)
+                if match and number(match["qty"]) is not None:
+                    lines = [(match["qty"], "meter", None)]
+                    break
+    # Independently associate explicit digit lengths with catalogue product spans.
+    # Only accept when every numeral is consumed and every product occurs once.
+    if result.items and all(item.unit_price is None for item in result.items):
+        hits = []
+        for record in products:
+            alternatives = "|".join(re.escape(a) for a in sorted([record.name, *record.aliases], key=len, reverse=True))
+            pattern = rf"(?<![\w.])(?P<n>\d+(?:\.\d+)?)\s+(?:meters?|metres?|m|मीटर|મીટર)\s+(?:of\s+)?(?P<p>{alternatives})(?!\w)"
+            for hit in re.finditer(pattern, text, re.I):
+                hits.append((hit.start(), hit.end(), record.product_id, hit["n"]))
+        hits.sort()
+        remainder = text
+        for start, end, _, _ in reversed(hits):
+            remainder = remainder[:start] + " " + remainder[end:]
+        records = [matches(item.product_name, products) for item in result.items]
+        if (len(hits) == len(records) and all(len(r) == 1 for r in records)
+                and [h[2] for h in hits] == [r[0].product_id for r in records]
+                and len({h[2] for h in hits}) == len(hits)
+                and not re.search(r"\d|[₹$]|\b(?:at|rate|price|total|paid|payment|discount|half|double|minus|not|cancel|free|rupees|rs|inr)\b", remainder, re.I)):
+            lines = [(h[3], "meter", None) for h in hits]
     blocked = set()
     evidence = []
     suggestions = reviewed(catalogue.get_business().business_id)

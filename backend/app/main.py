@@ -79,7 +79,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             return extract(message, provider, request.app.state.catalogue, selected_intent=selected_intent)
         except RuntimeError:
-            raise HTTPException(502, "Extraction unavailable or invalid. Please clarify and retry.") from None
+            if provider is None:
+                raise HTTPException(503, "Local parsing was inconclusive. LLM fallback is disabled or missing a key.") from None
+            status = provider.last.get("status") if hasattr(provider, "last") else None
+            if status == 429:
+                raise HTTPException(503, "LLM quota or rate limit reached. Retry later.") from None
+            if status in (401, 403):
+                raise HTTPException(502, "Check the configured LLM credentials and access.") from None
+            raise HTTPException(502, "LLM request failed or returned invalid invoice data. Retry or enter items manually.") from None
 
     @application.post("/api/v1/ai/classify", tags=["AI"])
     def classify_text(message: Message):
