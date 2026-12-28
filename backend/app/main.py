@@ -5,6 +5,7 @@ from typing import Literal
 from app.ai.extraction import extract
 from app.ai.corrections import Correction, suggest
 from app.ai.intent import Message, classify, route
+from app.process_text import TextRequest, process_message
 from app.ai.provider import provider_for
 
 from app.core.config import Settings
@@ -100,6 +101,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if message.active_draft:
             raise HTTPException(422, "Review the active draft first")
         result = extract_text(message, request, None)
+        return draft_from_result(request, supply_type, result)
+
+    @application.post("/api/v1/process-text", tags=["Billing conversation"])
+    def process_text(data: TextRequest, request: Request):
+        """Send a billing note or an explicit command for the reviewed draft revision."""
+        return process_message(data, request, extract_text, draft_from_result)
+
+    def draft_from_result(request, supply_type, result):
         items = result.get("resolved_items", [])
         if (result.get("extracted", {}).get("intent") != "CREATE_INVOICE"
                 or not result.get("customer_id") or not items or result.get("confirmation_required")
