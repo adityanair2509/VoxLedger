@@ -4,7 +4,7 @@ import unicodedata
 from pydantic import ValidationError
 from app.schemas.models import ExtractionResult, ExtractedItem, Intent
 
-from app.ai.numbers import number
+from app.ai.numbers import HALF, number
 
 
 def aliases(records):
@@ -50,8 +50,8 @@ BILL_WORDS = set("""
 bill invoice बिल બિલ make please create prepare generate for an a the with name
 ko ne ke liye naam ka ki nu no mate bhai bana banao banavo kar karo do dena de
 diya hai chahiye send karna needs wants banaao bhejo
-बनाना खाते को के लिए का की नाम में बने बनाओ बना चाहिए दो दीजिए निकालो निकाल देना भेजो गया है
-માટે ને નું નો ના નામે બિલ ભાઈ લીધું ભાવ બનાવો બનાવી આપો આપ્યું છે કરો કરી દેજો રાખજો કાઢો જોઈએ તૈયાર
+ने करो तैयार दिया बनाना खाते को के लिए का की नाम में बने बनाओ बना चाहिए दो दीजिए निकालो निकाल देना भेजो गया है
+મોકલો માટે ને નું નો ના નામે બિલ ભાઈ લીધું ભાવ બનાવો બનાવી આપો આપ્યું છે કરો કરી દેજો રાખજો કાઢો જોઈએ તૈયાર
 """.split())
 BILL_MARKERS = {"bill", "invoice", "बिल", "બિલ"}
 LENGTH = r"(?:meters?|metres?|m|मीटर|મીટર)"
@@ -77,7 +77,9 @@ def measured_lines(text, catalogue):
         return None
     text = text[:match.start()] + " BUYER " + text[match.end():]
     goods = rf"(?:{aliases(products)})"
-    length = rf"({AMOUNT})\s*{LENGTH}"
+    # Only digits may touch the unit. Otherwise "naam georgette" reads as "naa m georgette".
+    modifier = "|".join(map(re.escape, HALF))
+    length = rf"((?:(?:{modifier}) )?{AMOUNT})(?:(?<=\d)\s*|\s+){LENGTH}"
     pattern = re.compile(
         rf"(?<![\w.+/-])(?:{length}\s+(?:of )?({goods})|({goods})\s+{length})"
         rf"(?:નું)?(?!\w)"
@@ -87,7 +89,7 @@ def measured_lines(text, catalogue):
     for hit in pattern.finditer(text):
         gap = text[cursor:hit.start()].strip(" ,:;")
         if lines:
-            if gap not in ("", "and", "ane", "અને", "और", "plus"):
+            if gap not in ("", "and", "ane", "અને", "તથા", "और", "plus"):
                 return None
         elif not set(gap.split()) <= BILL_WORDS | {"BUYER"}:
             return None
