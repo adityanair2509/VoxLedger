@@ -124,6 +124,10 @@ CREATE TABLE invoice_draft_items (
     business_id  uuid    NOT NULL,
     draft_id     uuid    NOT NULL,
     line_no      integer NOT NULL CHECK (line_no > 0),
+    product_id   uuid,
+    tax_rate     numeric CHECK (tax_rate BETWEEN 0 AND 100 AND tax_rate = round(tax_rate, 2)),
+    hsn          text,
+    FOREIGN KEY (business_id, product_id) REFERENCES products (business_id, id),
     product_name text,
     quantity     numeric CHECK (quantity > 0 AND quantity < 'Infinity'),
     unit         text,
@@ -141,6 +145,11 @@ CREATE TABLE invoices (
     draft_version       integer       NOT NULL,
     supply_type         text          NOT NULL CHECK (supply_type IN ('INTRA_STATE','INTER_STATE')),
     invoice_number      text          NOT NULL,
+    seller_name         text NOT NULL,
+    seller_address      text NOT NULL,
+    seller_gstin        text,
+    customer_address    text,
+    customer_gstin      text,
     customer_name       text          NOT NULL,
     status              text          NOT NULL DEFAULT 'issued' CHECK (status IN ('issued','cancelled')),
     currency            char(3)       NOT NULL DEFAULT 'INR' CHECK (currency = 'INR'),
@@ -174,7 +183,8 @@ CREATE TABLE invoice_items (
     business_id   uuid          NOT NULL,
     invoice_id    uuid          NOT NULL,
     line_no       integer       NOT NULL CHECK (line_no > 0),
-    product_id    uuid,
+    product_id    uuid NOT NULL,
+    hsn           text,
     description   text          NOT NULL,
     quantity      numeric       NOT NULL CHECK (quantity > 0 AND quantity < 10000000000 AND quantity = round(quantity, 4)),
     unit          text          NOT NULL,
@@ -284,9 +294,12 @@ DECLARE kind text; catalogue_rate numeric;
 BEGIN
   SELECT tax_rate INTO catalogue_rate FROM products
    WHERE id = NEW.product_id AND business_id = NEW.business_id;
-  IF catalogue_rate IS NOT NULL AND catalogue_rate <> NEW.tax_rate THEN
+  IF catalogue_rate IS DISTINCT FROM NEW.tax_rate THEN
     RAISE EXCEPTION 'tax rate does not match the catalogue';
   END IF;
+  SELECT di.hsn INTO NEW.hsn FROM invoices inv
+    JOIN invoice_draft_items di ON di.draft_id = inv.draft_id AND di.line_no = NEW.line_no
+    WHERE inv.id = NEW.invoice_id;
   SELECT supply_type INTO kind FROM invoices
    WHERE id = NEW.invoice_id AND business_id = NEW.business_id;
   IF kind = 'INTRA_STATE' AND NEW.igst_amount <> 0 THEN
@@ -395,6 +408,10 @@ BEGIN
   IF d.supply_type IS DISTINCT FROM NEW.supply_type THEN
     RAISE EXCEPTION 'invoice supply type does not match the draft';
   END IF;
+  SELECT name, address, gstin INTO NEW.seller_name, NEW.seller_address, NEW.seller_gstin
+    FROM businesses WHERE id = d.business_id;
+  SELECT name, address, gstin INTO NEW.customer_name, NEW.customer_address, NEW.customer_gstin
+    FROM customers WHERE id = d.customer_id AND business_id = d.business_id;
   IF EXISTS (SELECT 1 FROM invoice_draft_items WHERE draft_id = d.id
               AND (quantity <> round(quantity, 4) OR unit_price <> round(unit_price, 2))) THEN
     RAISE EXCEPTION 'draft values exceed invoice precision (quantity 4, price 2 decimals)';
@@ -411,15 +428,15 @@ BEGIN
   SELECT draft_id INTO src FROM invoices WHERE id = target;
   SELECT EXISTS (
     SELECT 1
-      FROM (SELECT line_no, product_name AS description, quantity, unit, unit_price
+      FROM (SELECT line_no, product_id, tax_rate, product_name AS description, quantity, unit, unit_price
               FROM invoice_draft_items WHERE draft_id = src) d
       FULL JOIN
-           (SELECT line_no, description, quantity, unit, unit_price
+           (SELECT line_no, product_id, tax_rate, description, quantity, unit, unit_price
               FROM invoice_items WHERE invoice_id = target) i USING (line_no)
      WHERE d IS NULL OR i IS NULL
-        OR ROW(d.description, d.quantity, d.unit, d.unit_price)
+        OR ROW(d.product_id, d.tax_rate, d.description, d.quantity, d.unit, d.unit_price)
            IS DISTINCT FROM
-           ROW(i.description, i.quantity, i.unit, i.unit_price)
+           ROW(i.product_id, i.tax_rate, i.description, i.quantity, i.unit, i.unit_price)
   ) INTO differs;
   IF differs THEN
     RAISE EXCEPTION 'invoice lines do not match the approved draft';
@@ -431,9 +448,27 @@ CREATE CONSTRAINT TRIGGER matches_draft AFTER INSERT ON invoices
 CREATE CONSTRAINT TRIGGER matches_draft AFTER INSERT ON invoice_items
   DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION check_invoice_matches_draft();
 
--- Confirmed drafts are frozen.
+-- Resolve catalogue fields on edits, never silently refresh an approved revision.
+CREATE FUNCTION snapshot_product() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.product_id IS NULL THEN
+    NEW.tax_rate := NULL;
+    NEW.hsn := NULL;
+  ELSE
+    SELECT tax_rate, hsn INTO NEW.tax_rate, NEW.hsn FROM products
+      WHERE business_id = NEW.business_id AND id = NEW.product_id AND deleted_at IS NULL;
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER snapshot_product BEFORE INSERT OR UPDATE ON invoice_draft_items
+  FOR EACH ROW EXECUTE FUNCTION snapshot_product();
+
+-- Terminal drafts are frozen.
 CREATE FUNCTION freeze_confirmed_draft() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
+  IF OLD.status = 'CANCELLED' THEN
+    RAISE EXCEPTION 'a cancelled draft cannot be changed';
+  END IF;
   IF OLD.status = 'CONFIRMED' THEN
     RAISE EXCEPTION 'a confirmed draft cannot be changed';
   END IF;
@@ -460,6 +495,15 @@ BEGIN
   IF NEW.status = 'CONFIRMED' THEN
     IF OLD.status <> 'PENDING_CONFIRMATION' THEN
       RAISE EXCEPTION 'only a draft pending confirmation can be confirmed';
+    END IF;
+    IF EXISTS (
+      SELECT 1 FROM invoice_draft_items di
+      LEFT JOIN products p ON p.id = di.product_id AND p.business_id = di.business_id
+      WHERE di.draft_id = OLD.id AND (di.tax_rate IS NULL OR p.deleted_at IS NOT NULL
+        OR p.tax_rate IS DISTINCT FROM di.tax_rate OR p.hsn IS DISTINCT FROM di.hsn
+        OR p.name IS DISTINCT FROM di.product_name OR p.unit IS DISTINCT FROM di.unit)
+    ) THEN
+      RAISE EXCEPTION 'refresh the draft and review catalogue details before confirmation';
     END IF;
     IF counted OR NEW.version <> OLD.version + 1
        OR (to_jsonb(NEW) - meta - 'status') IS DISTINCT FROM (to_jsonb(OLD) - meta - 'status') THEN
@@ -493,6 +537,9 @@ BEGIN
   END IF;
   FOR target IN SELECT DISTINCT u FROM unnest(ids) u ORDER BY u LOOP
     SELECT status INTO state FROM invoice_drafts WHERE id = target FOR UPDATE;
+    IF state = 'CANCELLED' THEN
+      RAISE EXCEPTION 'items of a cancelled draft cannot be changed';
+    END IF;
     IF state = 'CONFIRMED' THEN
       RAISE EXCEPTION 'items of a confirmed draft cannot be changed';
     END IF;

@@ -25,7 +25,7 @@ VoxLedger is a WhatsApp-based, multilingual, voice-first business assistant for 
 
 1. Currency is INR only.
 2. Money has 2 decimals, quantity 4. Each line's subtotal and each tax component are rounded half-up.
-3. `tax_rate` is the total GST rate. It is not part of the draft: the backend resolves it at invoice creation, and a catalogue product's rate must match. So the user's approved revision does not cover tax. Intra-state lines split it into equal CGST and SGST, each rounded separately; inter-state lines use IGST. Place of supply, cess, discounts and invoice round-off are not modelled. GSTIN and HSN are stored in the catalogue but not yet copied onto invoices.
+3. Draft lines capture the catalogue product, GST rate and HSN on edit. Display the totals calculated from these saved values before confirmation. If catalogue details change, refresh the lines and obtain approval for the new version. Issued lines must match the reviewed product and rate. Intra-state lines split it into equal CGST and SGST, each rounded separately; inter-state lines use IGST. Place of supply, cess, discounts and invoice round-off are not modelled. Issuance copies seller and customer details including GSTIN from trusted records and HSN from the draft.
 4. No advance payments, overpayments, credit notes or refunds. Voiding a payment only corrects a wrong entry.
 5. The application supplies `invoice_number`. It is unique per business; the numbering format and gap rules are undecided.
 6. One conversation per business and participant phone.
@@ -233,6 +233,8 @@ Editable and possibly incomplete. Not a financial record.
 
 ### invoice_draft_items
 
+The composite product reference uses business_id and product_id.
+
 ExtractedItem, in list order. Exact decimals, never rounded.
 
 | Column | Type | Null | Default | Note |
@@ -241,6 +243,9 @@ ExtractedItem, in list order. Exact decimals, never rounded.
 | `business_id` | uuid | NOT NULL |  |  |
 | `draft_id` | uuid | NOT NULL |  |  |
 | `line_no` | integer | NOT NULL |  |  |
+| `product_id` | uuid | NULL |  |  |
+| `tax_rate` | numeric | NULL |  |  |
+| `hsn` | text | NULL |  |  |
 | `product_name` | text | NULL |  |  |
 | `quantity` | numeric | NULL |  |  |
 | `unit` | text | NULL |  |  |
@@ -267,6 +272,11 @@ Issued documents. Financial fields are immutable; correct by cancelling and reis
 | `draft_version` | integer | NOT NULL |  | Draft version the user approved |
 | `supply_type` | text | NOT NULL |  |  |
 | `invoice_number` | text | NOT NULL |  |  |
+| `seller_name` | text | NOT NULL |  |  |
+| `seller_address` | text | NOT NULL |  |  |
+| `seller_gstin` | text | NULL |  |  |
+| `customer_address` | text | NULL |  |  |
+| `customer_gstin` | text | NULL |  |  |
 | `customer_name` | text | NOT NULL |  |  |
 | `status` | text | NOT NULL | `'issued'::text` |  |
 | `currency` | character(3) | NOT NULL | `'INR'::bpchar` |  |
@@ -301,7 +311,8 @@ Historical snapshot of each line. Never updated or deleted.
 | `business_id` | uuid | NOT NULL |  |  |
 | `invoice_id` | uuid | NOT NULL |  |  |
 | `line_no` | integer | NOT NULL |  |  |
-| `product_id` | uuid | NULL |  |  |
+| `product_id` | uuid | NOT NULL |  |  |
+| `hsn` | text | NULL |  |  |
 | `description` | text | NOT NULL |  |  |
 | `quantity` | numeric | NOT NULL |  |  |
 | `unit` | text | NOT NULL |  |  |
@@ -486,7 +497,7 @@ Indexes follow expected queries: customer and product lookup by name, message th
 
 **Revisions:** one transaction is one logical write. A new draft is revision 1 however many lines it has; a changed draft gains exactly 1. An `UPDATE` that sets `version = version + 1` counts even if nothing else differs. Two `replace()` calls must be two transactions.
 
-**Confirmation:** in one transaction, move a `PENDING_CONFIRMATION` draft to `CONFIRMED` at the next revision, changing nothing else, then insert the invoice with that `draft_version` and its lines. A confirmed draft without an invoice is rejected, and confirmed drafts are frozen.
+**Confirmation:** in one transaction, move a `PENDING_CONFIRMATION` draft to `CONFIRMED` at the next revision, changing nothing else, then insert the invoice with that `draft_version` and its lines. A confirmed draft without an invoice is rejected, and both confirmed and cancelled drafts are frozen, including their lines.
 
 **Precision:** draft quantities and prices are unconstrained `numeric`. Conversion rejects quantities beyond 4 decimals and prices beyond 2. Invoice lines also need product name, quantity, unit and price to equal the draft, so these must all be filled before confirmation.
 
@@ -498,7 +509,7 @@ Indexes follow expected queries: customer and product lookup by name, message th
 
 **The application must still:** calculate with `Decimal` and `ROUND_HALF_UP` (Python's default is half-even, which would fail the checks on some values), create the invoice and its items in one transaction, resolve and validate tax rates, require user confirmation before issuing, and set `validation_status` from deterministic code.
 
-**AI path:** extraction → draft → deterministic validation → confirmation → invoice. Take prices and tax rates from the catalogue or an explicit user override, never silently from model output.
+**AI path:** extraction → draft → deterministic validation → confirmation → invoice. Take tax rates from the catalogue and prices from the catalogue or an explicit user override, never silently from model output.
 
 **Deletion:** businesses, customers and products are archived with `deleted_at`. Invoices and payments cannot be deleted. Only draft items cascade.
 

@@ -24,15 +24,15 @@ END $$;
 CREATE FUNCTION mk(d text, state text, supply text, n int DEFAULT 1, qty numeric DEFAULT 1, price numeric DEFAULT 100)
 RETURNS void LANGUAGE sql AS $$
   INSERT INTO invoice_drafts(id,business_id,customer_id,status,supply_type) VALUES (u(d),u('a'),u('ca'),state,supply);
-  INSERT INTO invoice_draft_items(business_id,draft_id,line_no,product_name,quantity,unit,unit_price)
-  SELECT u('a'),u(d),g,'Lace',qty,'metre',price FROM generate_series(1,n) g;
+  INSERT INTO invoice_draft_items(business_id,draft_id,line_no,product_name,quantity,unit,unit_price,product_id)
+  SELECT u('a'),u(d),g,'Lace',qty,'metre',price,u('f1') FROM generate_series(1,n) g;
 $$;
 CREATE FUNCTION ver(d text) RETURNS int LANGUAGE sql AS $$ SELECT version FROM invoice_drafts WHERE id = u(d) $$;
 
 -- SQL that inserts invoice n (one line) from draft d. GST follows the 001 rules unless overridden.
 CREATE FUNCTION inv(n text, d text, v int, supply text DEFAULT 'INTRA_STATE', qty numeric DEFAULT 1,
                     price numeric DEFAULT 100, rate numeric DEFAULT 5, cust text DEFAULT 'ca',
-                    item text DEFAULT 'Lace', product text DEFAULT NULL,
+                    item text DEFAULT 'Lace', product text DEFAULT 'f1',
                     c numeric DEFAULT NULL, s numeric DEFAULT NULL, i numeric DEFAULT NULL)
 RETURNS text LANGUAGE plpgsql AS $$
 DECLARE sub numeric := round(qty*price,2);
@@ -107,8 +107,8 @@ SELECT ok((SELECT status='PENDING_CONFIRMATION' FROM invoice_drafts WHERE id=u('
 UPDATE invoice_drafts SET status='CANCELLED' WHERE id=u('d0');
 SELECT ok((SELECT status='CANCELLED' FROM invoice_drafts WHERE id=u('d0')), 'CANCELLED is stored');
 SELECT ok((SELECT status='INCOMPLETE' FROM invoice_drafts WHERE id=u('d1')), 'INCOMPLETE is stored');
-SELECT expect_error($q$UPDATE invoice_drafts SET status='open' WHERE id=u('d0')$q$, 'check constraint', 'old state name');
-SELECT expect_error($q$UPDATE invoice_drafts SET supply_type='intra_state' WHERE id=u('d0')$q$, 'check constraint', 'lowercase supply type');
+SELECT expect_error($q$UPDATE invoice_drafts SET status='open' WHERE id=u('d1')$q$, 'check constraint', 'old state name');
+SELECT expect_error($q$UPDATE invoice_drafts SET supply_type='intra_state' WHERE id=u('d1')$q$, 'check constraint', 'lowercase supply type');
 SELECT ok((SELECT missing_fields='{price}' AND ambiguities='{which x}' FROM invoice_drafts WHERE id=u('d3')), 'missing_fields and ambiguities round-trip');
 
 -- ===== decimal precision =====
@@ -118,14 +118,14 @@ SELECT ok((SELECT quantity::text='1.234567890123' FROM invoice_draft_items WHERE
 SELECT ok((SELECT unit_price::text='99.999' FROM invoice_draft_items WHERE draft_id=u('e2')), 'draft keeps a 3-decimal price exactly');
 SELECT expect_error(format('SELECT issue(%L,1,%L)','e1',inv('01','e1',2,qty=>1.2346)), 'exceed invoice precision', 'converting a quantity beyond 4 decimals');
 SELECT expect_error(format('SELECT issue(%L,1,%L)','e2',inv('01','e2',2,price=>100)), 'exceed invoice precision', 'converting a price beyond 2 decimals');
-SELECT expect_error(format('INSERT INTO invoice_draft_items(business_id,draft_id,line_no,quantity) VALUES (u(%L),u(%L),9,%L)','a','d0','NaN'), 'check constraint', 'NaN quantity');
+SELECT expect_error(format('INSERT INTO invoice_draft_items(business_id,draft_id,line_no,quantity) VALUES (u(%L),u(%L),9,%L)','a','d1','NaN'), 'check constraint', 'NaN quantity');
 
 -- ===== confirmation =====
 SELECT mk('a5','PENDING_CONFIRMATION','INTRA_STATE',1,1.2345,100);
 SELECT expect_error(inv('02','a5',1,qty=>1.2345), 'not CONFIRMED', 'invoicing an unconfirmed draft');
 SELECT expect_error(confirm_sql('a5',1), 'must have an invoice', 'confirming without issuing');
 SELECT expect_error(confirm_sql('d1',1)||inv('02','d1',2), 'pending confirmation', 'confirming an INCOMPLETE draft');
-SELECT expect_error(confirm_sql('d0',3)||inv('02','d0',4), 'pending confirmation', 'confirming a CANCELLED draft');
+SELECT expect_error(confirm_sql('d0',3)||inv('02','d0',4), 'cancelled draft', 'confirming a CANCELLED draft');
 SELECT expect_error($q$UPDATE invoice_drafts SET status='CONFIRMED', version=2, supply_type='INTER_STATE' WHERE id=u('a5')$q$, 'change nothing else', 'changing content while confirming');
 SELECT expect_error($q$UPDATE invoice_draft_items SET unit_price=1 WHERE draft_id=u('a5'); UPDATE invoice_drafts SET status='CONFIRMED' WHERE id=u('a5')$q$, 'change nothing else', 'editing lines then confirming in one transaction');
 SELECT expect_error($q$INSERT INTO invoice_drafts(business_id,status) VALUES (u('a'),'CONFIRMED')$q$, 'created CONFIRMED', 'creating a confirmed draft');
@@ -137,10 +137,16 @@ SELECT expect_error(confirm_sql('a5',1)||inv('02','a5',2,qty=>1.2345,price=>99),
 SELECT expect_error(confirm_sql('a5',1)||inv('02','a5',2,qty=>1.2345,item=>'Silk'), 'do not match the approved draft', 'invoicing a different product name');
 SELECT expect_error(confirm_sql('a5',1)||inv('02','a5',2,qty=>1.23451), 'check constraint', 'an invoice quantity beyond 4 decimals');
 SELECT expect_error(confirm_sql('a5',1)||inv('02','a5',2,qty=>1.2345,rate=>12,product=>'f1'), 'does not match the catalogue', 'wrong tax rate for a catalogue product');
-SELECT expect_error(confirm_sql('a5',1)||inv('02','a5',2,qty=>1.2345,rate=>5.001), 'check constraint', 'tax rate beyond 2 decimals');
+SELECT expect_error(confirm_sql('a5',1)||inv('02','a5',2,qty=>1.2345,rate=>5.001), 'does not match the catalogue', 'tax rate beyond 2 decimals');
 SELECT expect_error(confirm_sql('a5',1)||inv('02','a5',2,qty=>1.2345,c=>3.08,s=>3.08), 'check constraint', 'GST split rounded down');
 SELECT ok((SELECT status='PENDING_CONFIRMATION' AND version=1 FROM invoice_drafts WHERE id=u('a5')), 'failed issues leave the draft pending at revision 1');
 
+SELECT expect_error($q$UPDATE invoice_drafts SET status='PENDING_CONFIRMATION' WHERE id=u('d0')$q$, 'cancelled draft', 'reopening after cancellation');
+SELECT expect_error($q$INSERT INTO invoice_draft_items(business_id,draft_id,line_no) VALUES (u('a'),u('d0'),1)$q$, 'cancelled draft', 'adding a cancelled line');
+SELECT expect_error(confirm_sql('a5',1)||inv('02','a5',2,qty=>1.2345,product=>NULL,rate=>0), 'does not match the catalogue', 'omitting the product to bypass GST');
+UPDATE products SET tax_rate=12 WHERE id=u('f1');
+SELECT expect_error(confirm_sql('a5',1)||inv('02','a5',2,qty=>1.2345,rate=>12), 'refresh the draft', 'catalogue GST changed after review');
+UPDATE products SET tax_rate=5 WHERE id=u('f1');
 SELECT issue('a5',1,inv('02','a5',2,qty=>1.2345,product=>'f1'));
 SELECT ok((SELECT status='CONFIRMED' AND version=2 FROM invoice_drafts WHERE id=u('a5')), 'confirming adds exactly 1');
 SELECT ok((SELECT i.draft_version=2 AND it.quantity=1.2345 AND i.subtotal=123.45 AND it.cgst_amount=3.09 AND it.sgst_amount=3.09 AND i.total=129.63
@@ -170,7 +176,7 @@ SELECT issue('a9',1,inv('21','a9',2,qty=>10));
 SELECT expect_error(format('INSERT INTO invoices(business_id,customer_id,invoice_number,customer_name,subtotal,tax_total,total,item_count,supply_type) VALUES (u(%L),u(%L),%L,%L,0,0,0,1,%L)','a','ca','x','x','INTRA_STATE'), 'are required', 'invoice without a draft');
 SELECT expect_error($q$UPDATE invoices SET total=1, subtotal=1, tax_total=0 WHERE id=u('21')$q$, 'immutable', 'editing issued totals');
 SELECT expect_error($q$UPDATE invoice_items SET quantity=1 WHERE invoice_id=u('21')$q$, 'not allowed', 'editing an issued line');
-SELECT expect_error($q$INSERT INTO invoice_items(business_id,invoice_id,line_no,description,quantity,unit,unit_price,tax_rate,line_subtotal,tax_amount,line_total) VALUES (u('a'),u('21'),2,'free',1,'metre',0,0,0,0,0)$q$, 'do not match', 'adding a zero-value line later');
+SELECT expect_error($q$INSERT INTO invoice_items(business_id,invoice_id,line_no,product_id,description,quantity,unit,unit_price,tax_rate,line_subtotal,tax_amount,line_total) VALUES (u('a'),u('21'),2,u('f1'),'free',1,'metre',0,5,0,0,0)$q$, 'do not match', 'adding a zero-value line later');
 INSERT INTO payments(business_id,invoice_id,amount,method,idempotency_key,paid_at) VALUES (u('a'),u('21'),400,'upi','k1',now());
 SELECT ok((SELECT payment_status='partially_paid' AND balance_due=650 FROM invoice_balances WHERE invoice_id=u('21')), 'partial payment');
 SELECT expect_error($q$INSERT INTO payments(business_id,invoice_id,amount,method,idempotency_key,paid_at) VALUES (u('a'),u('21'),651,'cash','k2',now())$q$, 'exceeds outstanding', 'overpayment');
@@ -206,3 +212,6 @@ SELECT expect_error($q$INSERT INTO invoice_drafts(business_id) VALUES (u('a'))$q
 RESET ROLE;
 DROP OWNED BY vl_test;
 DROP ROLE vl_test;
+
+SELECT ok((SELECT seller_address='Addr A' AND seller_gstin='GSTIN-A' AND customer_gstin='G1' AND hsn='5804'
+  FROM invoices JOIN invoice_items ON invoice_items.invoice_id=invoices.id WHERE invoices.id=u('02')), 'PDF snapshot fields');
