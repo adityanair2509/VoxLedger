@@ -4,8 +4,10 @@ BEGIN;
 
 CREATE TABLE businesses (
     id            uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
-    external_ref  text        UNIQUE,
+    external_ref  text        NOT NULL DEFAULT gen_random_uuid()::text UNIQUE,
     name          text        NOT NULL CHECK (btrim(name) <> ''),
+    address       text        NOT NULL CHECK (btrim(address) <> ''),
+    gstin         text,
     phone         text,
     created_at    timestamptz NOT NULL DEFAULT now(),
     updated_at    timestamptz NOT NULL DEFAULT now(),
@@ -17,8 +19,11 @@ COMMENT ON COLUMN businesses.external_ref IS 'String ID used by the current mock
 CREATE TABLE customers (
     id            uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
     business_id   uuid        NOT NULL REFERENCES businesses(id) ON DELETE RESTRICT,
-    external_ref  text,
+    external_ref  text        NOT NULL DEFAULT gen_random_uuid()::text,
     name          text        NOT NULL CHECK (btrim(name) <> ''),
+    address       text,
+    gstin         text,
+    aliases       text[]      NOT NULL DEFAULT '{}',
     phone         text,
     created_at    timestamptz NOT NULL DEFAULT now(),
     updated_at    timestamptz NOT NULL DEFAULT now(),
@@ -33,10 +38,12 @@ CREATE INDEX customers_phone_idx ON customers (business_id, phone);
 CREATE TABLE products (
     id            uuid          PRIMARY KEY DEFAULT gen_random_uuid(),
     business_id   uuid          NOT NULL REFERENCES businesses(id) ON DELETE RESTRICT,
-    external_ref  text,
+    external_ref  text        NOT NULL DEFAULT gen_random_uuid()::text,
     sku           text,
     name          text          NOT NULL CHECK (btrim(name) <> ''),
     unit          text          NOT NULL,
+    hsn           text,
+    aliases       text[]        NOT NULL DEFAULT '{}',
     unit_price    numeric(14,2) CHECK (unit_price >= 0),
     tax_rate      numeric(5,2)  CHECK (tax_rate BETWEEN 0 AND 100),
     created_at    timestamptz   NOT NULL DEFAULT now(),
@@ -90,8 +97,13 @@ CREATE TABLE invoice_drafts (
     external_ref    text,
     customer_id     uuid,
     conversation_id uuid,
-    status          text        NOT NULL DEFAULT 'open' CHECK (status IN ('open','confirmed','discarded')),
+    supply_type     text        CHECK (supply_type IN ('INTRA_STATE','INTER_STATE')),
+    status          text        NOT NULL DEFAULT 'INCOMPLETE'
+                    CHECK (status IN ('INCOMPLETE','PENDING_CONFIRMATION','CONFIRMED','CANCELLED')),
+    missing_fields  text[]      NOT NULL DEFAULT '{}',
+    ambiguities     text[]      NOT NULL DEFAULT '{}',
     version         integer     NOT NULL DEFAULT 1 CHECK (version > 0),
+    write_xid       xid8        NOT NULL DEFAULT pg_current_xact_id(),
     created_at      timestamptz NOT NULL DEFAULT now(),
     updated_at      timestamptz NOT NULL DEFAULT now(),
     UNIQUE (business_id, id),
@@ -100,33 +112,34 @@ CREATE TABLE invoice_drafts (
     FOREIGN KEY (business_id, conversation_id) REFERENCES conversations (business_id, id)
 );
 COMMENT ON TABLE invoice_drafts IS 'Editable and possibly incomplete. Not a financial record.';
-COMMENT ON COLUMN invoice_drafts.version IS 'Optimistic lock for replace()';
-CREATE INDEX invoice_drafts_open_idx ON invoice_drafts (business_id, updated_at DESC) WHERE status = 'open';
+COMMENT ON COLUMN invoice_drafts.version IS 'InvoiceDraft.revision';
+COMMENT ON COLUMN invoice_drafts.status IS 'InvoiceDraft.state';
+COMMENT ON COLUMN invoice_drafts.write_xid IS 'Transaction that last changed the revision. Internal.';
+CREATE INDEX invoice_drafts_open_idx ON invoice_drafts (business_id, updated_at DESC)
+    WHERE status IN ('INCOMPLETE','PENDING_CONFIRMATION');
 CREATE INDEX invoice_drafts_customer_idx ON invoice_drafts (business_id, customer_id);
 
 CREATE TABLE invoice_draft_items (
-    id          uuid          PRIMARY KEY DEFAULT gen_random_uuid(),
-    business_id uuid          NOT NULL,
-    draft_id    uuid          NOT NULL,
-    line_no     integer       NOT NULL CHECK (line_no > 0),
-    product_id  uuid,
-    description text,
-    quantity    numeric(14,3) CHECK (quantity > 0),
-    unit        text,
-    unit_price  numeric(14,2) CHECK (unit_price >= 0),
-    tax_rate    numeric(5,2)  CHECK (tax_rate BETWEEN 0 AND 100),
+    id           uuid    PRIMARY KEY DEFAULT gen_random_uuid(),
+    business_id  uuid    NOT NULL,
+    draft_id     uuid    NOT NULL,
+    line_no      integer NOT NULL CHECK (line_no > 0),
+    product_name text,
+    quantity     numeric CHECK (quantity > 0 AND quantity < 'Infinity'),
+    unit         text,
+    unit_price   numeric CHECK (unit_price >= 0 AND unit_price < 'Infinity'),
     UNIQUE (business_id, draft_id, line_no),
-    FOREIGN KEY (business_id, draft_id) REFERENCES invoice_drafts (business_id, id) ON DELETE CASCADE,
-    FOREIGN KEY (business_id, product_id) REFERENCES products (business_id, id)
+    FOREIGN KEY (business_id, draft_id) REFERENCES invoice_drafts (business_id, id) ON DELETE CASCADE
 );
-CREATE INDEX invoice_draft_items_product_idx ON invoice_draft_items (business_id, product_id);
+COMMENT ON TABLE invoice_draft_items IS 'ExtractedItem, in list order. Exact decimals, never rounded.';
 
 CREATE TABLE invoices (
     id                  uuid          PRIMARY KEY DEFAULT gen_random_uuid(),
     business_id         uuid          NOT NULL REFERENCES businesses(id) ON DELETE RESTRICT,
     customer_id         uuid          NOT NULL,
-    draft_id            uuid,
-    draft_version       integer,
+    draft_id            uuid          NOT NULL,
+    draft_version       integer       NOT NULL,
+    supply_type         text          NOT NULL CHECK (supply_type IN ('INTRA_STATE','INTER_STATE')),
     invoice_number      text          NOT NULL,
     customer_name       text          NOT NULL,
     status              text          NOT NULL DEFAULT 'issued' CHECK (status IN ('issued','cancelled')),
@@ -145,7 +158,6 @@ CREATE TABLE invoices (
     UNIQUE (business_id, invoice_number),
     UNIQUE (business_id, draft_id),
     CHECK (total = subtotal + tax_total),
-    CHECK ((draft_id IS NULL) = (draft_version IS NULL)),
     CHECK (due_date >= issue_date),
     CHECK ((status = 'cancelled') = (cancelled_at IS NOT NULL)),
     FOREIGN KEY (business_id, customer_id) REFERENCES customers (business_id, id),
@@ -164,16 +176,25 @@ CREATE TABLE invoice_items (
     line_no       integer       NOT NULL CHECK (line_no > 0),
     product_id    uuid,
     description   text          NOT NULL,
-    quantity      numeric(14,3) NOT NULL CHECK (quantity > 0),
+    quantity      numeric       NOT NULL CHECK (quantity > 0 AND quantity < 10000000000 AND quantity = round(quantity, 4)),
     unit          text          NOT NULL,
-    unit_price    numeric(14,2) NOT NULL CHECK (unit_price >= 0),
-    tax_rate      numeric(5,2)  NOT NULL CHECK (tax_rate BETWEEN 0 AND 100),
+    unit_price    numeric       NOT NULL CHECK (unit_price >= 0 AND unit_price < 1000000000000 AND unit_price = round(unit_price, 2)),
+    tax_rate      numeric       NOT NULL CHECK (tax_rate BETWEEN 0 AND 100 AND tax_rate = round(tax_rate, 2)),
     line_subtotal numeric(14,2) NOT NULL,
+    cgst_amount   numeric(14,2) NOT NULL DEFAULT 0,
+    sgst_amount   numeric(14,2) NOT NULL DEFAULT 0,
+    igst_amount   numeric(14,2) NOT NULL DEFAULT 0,
     tax_amount    numeric(14,2) NOT NULL,
     line_total    numeric(14,2) NOT NULL,
     UNIQUE (business_id, invoice_id, line_no),
     CHECK (line_subtotal = round(quantity * unit_price, 2)),
-    CHECK (tax_amount = round(line_subtotal * tax_rate / 100, 2)),
+    -- CGST and SGST are each rounded half-up on their own; IGST is rounded once.
+    CHECK ((igst_amount = 0
+            AND cgst_amount = round(line_subtotal * tax_rate / 200, 2)
+            AND sgst_amount = cgst_amount)
+        OR (cgst_amount = 0 AND sgst_amount = 0
+            AND igst_amount = round(line_subtotal * tax_rate / 100, 2))),
+    CHECK (tax_amount = cgst_amount + sgst_amount + igst_amount),
     CHECK (line_total = line_subtotal + tax_amount),
     FOREIGN KEY (business_id, invoice_id) REFERENCES invoices (business_id, id),
     FOREIGN KEY (business_id, product_id) REFERENCES products (business_id, id)
@@ -258,6 +279,27 @@ CREATE TRIGGER immutable BEFORE UPDATE OR DELETE ON invoice_items FOR EACH ROW E
 CREATE TRIGGER no_delete BEFORE DELETE ON invoices FOR EACH ROW EXECUTE FUNCTION forbid_change();
 CREATE TRIGGER no_delete BEFORE DELETE ON payments FOR EACH ROW EXECUTE FUNCTION forbid_change();
 
+CREATE FUNCTION check_item_supply_type() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE kind text; catalogue_rate numeric;
+BEGIN
+  SELECT tax_rate INTO catalogue_rate FROM products
+   WHERE id = NEW.product_id AND business_id = NEW.business_id;
+  IF catalogue_rate IS NOT NULL AND catalogue_rate <> NEW.tax_rate THEN
+    RAISE EXCEPTION 'tax rate does not match the catalogue';
+  END IF;
+  SELECT supply_type INTO kind FROM invoices
+   WHERE id = NEW.invoice_id AND business_id = NEW.business_id;
+  IF kind = 'INTRA_STATE' AND NEW.igst_amount <> 0 THEN
+    RAISE EXCEPTION 'an intra-state line cannot carry IGST';
+  END IF;
+  IF kind = 'INTER_STATE' AND (NEW.cgst_amount <> 0 OR NEW.sgst_amount <> 0) THEN
+    RAISE EXCEPTION 'an inter-state line cannot carry CGST or SGST';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER supply_type BEFORE INSERT ON invoice_items
+  FOR EACH ROW EXECUTE FUNCTION check_item_supply_type();
+
 CREATE FUNCTION guard_invoice_update() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF (to_jsonb(NEW) - ARRAY['status','cancelled_at','cancellation_reason','updated_at','due_date'])
@@ -326,21 +368,23 @@ END $$;
 CREATE TRIGGER guard BEFORE INSERT OR UPDATE ON payments FOR EACH ROW EXECUTE FUNCTION guard_payment();
 
 -- ---------- draft-to-invoice conversion ----------
--- Locks the draft, checks it, and confirms it in the same transaction.
+-- Confirm the draft first, then insert the invoice, in one transaction.
 CREATE FUNCTION confirm_draft() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE d invoice_drafts%ROWTYPE;
 BEGIN
   IF NEW.status <> 'issued' THEN
     RAISE EXCEPTION 'a new invoice must be issued';
   END IF;
-  IF NEW.draft_id IS NULL THEN RETURN NEW; END IF;
+  IF NEW.draft_id IS NULL OR NEW.draft_version IS NULL THEN
+    RAISE EXCEPTION 'draft_id and draft_version are required';
+  END IF;
   SELECT * INTO d FROM invoice_drafts
    WHERE id = NEW.draft_id AND business_id = NEW.business_id FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'draft not found for this business';
   END IF;
-  IF d.status <> 'open' THEN
-    RAISE EXCEPTION 'draft is %, not open', d.status;
+  IF d.status <> 'CONFIRMED' THEN
+    RAISE EXCEPTION 'draft is %, not CONFIRMED', d.status;
   END IF;
   IF d.customer_id IS DISTINCT FROM NEW.customer_id THEN
     RAISE EXCEPTION 'invoice customer does not match the draft';
@@ -348,7 +392,13 @@ BEGIN
   IF d.version IS DISTINCT FROM NEW.draft_version THEN
     RAISE EXCEPTION 'draft changed: approved version %, current version %', NEW.draft_version, d.version;
   END IF;
-  UPDATE invoice_drafts SET status = 'confirmed' WHERE id = d.id;
+  IF d.supply_type IS DISTINCT FROM NEW.supply_type THEN
+    RAISE EXCEPTION 'invoice supply type does not match the draft';
+  END IF;
+  IF EXISTS (SELECT 1 FROM invoice_draft_items WHERE draft_id = d.id
+              AND (quantity <> round(quantity, 4) OR unit_price <> round(unit_price, 2))) THEN
+    RAISE EXCEPTION 'draft values exceed invoice precision (quantity 4, price 2 decimals)';
+  END IF;
   RETURN NEW;
 END $$;
 CREATE TRIGGER confirm_draft BEFORE INSERT ON invoices FOR EACH ROW EXECUTE FUNCTION confirm_draft();
@@ -359,18 +409,17 @@ DECLARE target uuid; src uuid; differs boolean;
 BEGIN
   IF TG_TABLE_NAME = 'invoices' THEN target := NEW.id; ELSE target := NEW.invoice_id; END IF;
   SELECT draft_id INTO src FROM invoices WHERE id = target;
-  IF src IS NULL THEN RETURN NULL; END IF;
   SELECT EXISTS (
     SELECT 1
-      FROM (SELECT line_no, product_id, description, quantity, unit, unit_price, tax_rate
+      FROM (SELECT line_no, product_name AS description, quantity, unit, unit_price
               FROM invoice_draft_items WHERE draft_id = src) d
       FULL JOIN
-           (SELECT line_no, product_id, description, quantity, unit, unit_price, tax_rate
+           (SELECT line_no, description, quantity, unit, unit_price
               FROM invoice_items WHERE invoice_id = target) i USING (line_no)
      WHERE d IS NULL OR i IS NULL
-        OR ROW(d.product_id, d.description, d.quantity, d.unit, d.unit_price, d.tax_rate)
+        OR ROW(d.description, d.quantity, d.unit, d.unit_price)
            IS DISTINCT FROM
-           ROW(i.product_id, i.description, i.quantity, i.unit, i.unit_price, i.tax_rate)
+           ROW(i.description, i.quantity, i.unit, i.unit_price)
   ) INTO differs;
   IF differs THEN
     RAISE EXCEPTION 'invoice lines do not match the approved draft';
@@ -385,7 +434,7 @@ CREATE CONSTRAINT TRIGGER matches_draft AFTER INSERT ON invoice_items
 -- Confirmed drafts are frozen.
 CREATE FUNCTION freeze_confirmed_draft() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF OLD.status = 'confirmed' THEN
+  IF OLD.status = 'CONFIRMED' THEN
     RAISE EXCEPTION 'a confirmed draft cannot be changed';
   END IF;
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
@@ -394,36 +443,61 @@ END $$;
 CREATE TRIGGER frozen BEFORE UPDATE OR DELETE ON invoice_drafts
   FOR EACH ROW EXECUTE FUNCTION freeze_confirmed_draft();
 
--- A header change also bumps the version. Confirming alone does not.
-CREATE FUNCTION bump_draft_version() RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE ignored text[] := ARRAY['version','updated_at'];
+-- Revision rules. One transaction is one logical write: a new draft stays at 1
+-- however many lines it gets, and a changed draft gains exactly 1.
+CREATE FUNCTION guard_draft_revision() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  counted boolean;
+  meta text[] := ARRAY['version','updated_at','write_xid'];
 BEGIN
-  IF NEW.version < OLD.version THEN
-    RAISE EXCEPTION 'draft version cannot go backwards';
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.version <> 1 THEN RAISE EXCEPTION 'new drafts must start at revision 1'; END IF;
+    IF NEW.status = 'CONFIRMED' THEN RAISE EXCEPTION 'a draft cannot be created CONFIRMED'; END IF;
+    NEW.write_xid := pg_current_xact_id();
+    RETURN NEW;
   END IF;
-  IF NEW.status = 'confirmed' THEN ignored := ignored || 'status'::text; END IF;
-  IF (to_jsonb(NEW) - ignored) IS DISTINCT FROM (to_jsonb(OLD) - ignored) THEN
-    NEW.version := greatest(NEW.version, OLD.version + 1);
+  counted := OLD.write_xid = pg_current_xact_id();
+  IF NEW.status = 'CONFIRMED' THEN
+    IF OLD.status <> 'PENDING_CONFIRMATION' THEN
+      RAISE EXCEPTION 'only a draft pending confirmation can be confirmed';
+    END IF;
+    IF counted OR NEW.version <> OLD.version + 1
+       OR (to_jsonb(NEW) - meta - 'status') IS DISTINCT FROM (to_jsonb(OLD) - meta - 'status') THEN
+      RAISE EXCEPTION 'confirmation must be the next revision and change nothing else';
+    END IF;
+  END IF;
+  NEW.write_xid := OLD.write_xid;
+  IF counted THEN
+    IF NEW.version <> OLD.version THEN
+      RAISE EXCEPTION 'only one revision per transaction';
+    END IF;
+  ELSIF NEW.version <> OLD.version OR (to_jsonb(NEW) - meta) IS DISTINCT FROM (to_jsonb(OLD) - meta) THEN
+    IF NEW.version NOT IN (OLD.version, OLD.version + 1) THEN
+      RAISE EXCEPTION 'revision must increase by exactly one';
+    END IF;
+    NEW.version := OLD.version + 1;
+    NEW.write_xid := pg_current_xact_id();
   END IF;
   RETURN NEW;
 END $$;
-CREATE TRIGGER bump_version BEFORE UPDATE ON invoice_drafts
-  FOR EACH ROW EXECUTE FUNCTION bump_draft_version();
+CREATE TRIGGER revision BEFORE INSERT OR UPDATE ON invoice_drafts
+  FOR EACH ROW EXECUTE FUNCTION guard_draft_revision();
 
--- A line change locks the draft and bumps its version, so an earlier approval goes stale.
+-- A line change locks the draft and counts as that transaction's revision.
 CREATE FUNCTION guard_draft_item() RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE ids uuid[]; target uuid;
+DECLARE ids uuid[]; target uuid; state text;
 BEGIN
   IF TG_OP = 'INSERT' THEN ids := ARRAY[NEW.draft_id];
   ELSIF TG_OP = 'DELETE' THEN ids := ARRAY[OLD.draft_id];
   ELSE ids := ARRAY[OLD.draft_id, NEW.draft_id];
   END IF;
   FOR target IN SELECT DISTINCT u FROM unnest(ids) u ORDER BY u LOOP
-    UPDATE invoice_drafts SET version = version + 1
-     WHERE id = target AND status <> 'confirmed';
-    IF NOT FOUND AND EXISTS (SELECT 1 FROM invoice_drafts WHERE id = target) THEN
+    SELECT status INTO state FROM invoice_drafts WHERE id = target FOR UPDATE;
+    IF state = 'CONFIRMED' THEN
       RAISE EXCEPTION 'items of a confirmed draft cannot be changed';
     END IF;
+    UPDATE invoice_drafts SET version = version + 1
+     WHERE id = target AND write_xid <> pg_current_xact_id();
   END LOOP;
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
@@ -434,7 +508,7 @@ CREATE TRIGGER guard BEFORE INSERT OR UPDATE OR DELETE ON invoice_draft_items
 -- A draft cannot be marked confirmed without an invoice.
 CREATE FUNCTION check_confirmed_has_invoice() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF NEW.status = 'confirmed' AND NOT EXISTS
+  IF NEW.status = 'CONFIRMED' AND NOT EXISTS
        (SELECT 1 FROM invoices WHERE draft_id = NEW.id) THEN
     RAISE EXCEPTION 'a confirmed draft must have an invoice';
   END IF;

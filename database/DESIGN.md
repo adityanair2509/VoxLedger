@@ -2,7 +2,7 @@
 
 **Status:** proposed future architecture. Nothing here is wired into Phase 1.
 
-**Not yet verified:** the repository and `PHASE1.md` were not available. Everything about existing code comes from the assignment brief. Check section 13 and the assumptions against the code before adopting this.
+**Verification:** the draft, catalogue and repository design was compared with `schemas/models.py`, `repositories/interfaces.py` and `repositories/mock.py`. `PHASE1.md`, services and API endpoints were not reviewed. No `billing.py` was found, so GST rounding is this design's own rule.
 
 ## 1. Project overview
 
@@ -24,13 +24,13 @@ VoxLedger is a WhatsApp-based, multilingual, voice-first business assistant for 
 ### Assumptions to confirm
 
 1. Currency is INR only.
-2. Money has 2 decimals, quantity 3. Each line's subtotal and tax are rounded half-up.
-3. One tax rate per line. No CGST/SGST/IGST split, GSTIN, HSN code, discount or invoice round-off is modelled.
+2. Money has 2 decimals, quantity 4. Each line's subtotal and each tax component are rounded half-up.
+3. `tax_rate` is the total GST rate. It is not part of the draft: the backend resolves it at invoice creation, and a catalogue product's rate must match. So the user's approved revision does not cover tax. Intra-state lines split it into equal CGST and SGST, each rounded separately; inter-state lines use IGST. Place of supply, cess, discounts and invoice round-off are not modelled. GSTIN and HSN are stored in the catalogue but not yet copied onto invoices.
 4. No advance payments, overpayments, credit notes or refunds. Voiding a payment only corrects a wrong entry.
 5. The application supplies `invoice_number`. It is unique per business; the numbering format and gap rules are undecided.
 6. One conversation per business and participant phone.
 7. Users, logins and roles are out of scope. They are needed before real authorization can exist.
-8. Existing mock IDs may be strings, so `external_ref` can hold them beside the UUID.
+8. `business_id`, `customer_id` and `product_id` strings are stored in `external_ref`. `draft_id` is the draft's UUID primary key. A draft's `customer_id` must resolve to a stored customer.
 
 ## 3. Technology comparison
 
@@ -64,6 +64,8 @@ MySQL would be workable but would push tenant isolation and deferred checks into
 | `invoice_deliveries` | Send attempts and their status |
 | `ai_extraction_records` | What the model produced, and whether it passed validation |
 
+**Draft states:** `INCOMPLETE`, `PENDING_CONFIRMATION`, `CONFIRMED`, `CANCELLED`, exactly as `DraftState`.
+
 **Invoice statuses:** `issued` and `cancelled` are stored. `unpaid`, `partially_paid` and `paid` are derived in the `invoice_balances` view, so they cannot drift from the payments. Overdue is `balance_due > 0 AND due_date < current date in India`. Unissued invoices live in `invoice_drafts`.
 
 ## 6. Schema and data dictionary
@@ -77,8 +79,10 @@ Tenant root. Archived with deleted_at, not deleted.
 | Column | Type | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | uuid | NOT NULL | `gen_random_uuid()` |  |
-| `external_ref` | text | NULL |  | String ID used by the current mock data, if any |
+| `external_ref` | text | NOT NULL | `(gen_random_uuid())::text` | String ID used by the current mock data, if any |
 | `name` | text | NOT NULL |  |  |
+| `address` | text | NOT NULL |  |  |
+| `gstin` | text | NULL |  |  |
 | `phone` | text | NULL |  |  |
 | `created_at` | timestamp with time zone | NOT NULL | `now()` |  |
 | `updated_at` | timestamp with time zone | NOT NULL | `now()` |  |
@@ -88,7 +92,7 @@ Tenant root. Archived with deleted_at, not deleted.
 
 **Unique:** `UNIQUE (external_ref)`
 
-**Checks:** `CHECK ((btrim(name) <> ''::text))`
+**Checks:** `CHECK ((btrim(address) <> ''::text))`; `CHECK ((btrim(name) <> ''::text))`
 
 ### customers
 
@@ -98,8 +102,11 @@ A business's buyers. Names and phones are deliberately not unique.
 |---|---|---|---|---|
 | `id` | uuid | NOT NULL | `gen_random_uuid()` |  |
 | `business_id` | uuid | NOT NULL |  |  |
-| `external_ref` | text | NULL |  |  |
+| `external_ref` | text | NOT NULL | `(gen_random_uuid())::text` |  |
 | `name` | text | NOT NULL |  |  |
+| `address` | text | NULL |  |  |
+| `gstin` | text | NULL |  |  |
+| `aliases` | text[] | NOT NULL | `'{}'::text[]` |  |
 | `phone` | text | NULL |  |  |
 | `created_at` | timestamp with time zone | NOT NULL | `now()` |  |
 | `updated_at` | timestamp with time zone | NOT NULL | `now()` |  |
@@ -123,11 +130,13 @@ Current catalogue. Invoice items keep their own copies of values.
 |---|---|---|---|---|
 | `id` | uuid | NOT NULL | `gen_random_uuid()` |  |
 | `business_id` | uuid | NOT NULL |  |  |
-| `external_ref` | text | NULL |  |  |
+| `external_ref` | text | NOT NULL | `(gen_random_uuid())::text` |  |
 | `sku` | text | NULL |  |  |
 | `name` | text | NOT NULL |  |  |
 | `unit` | text | NOT NULL |  |  |
-| `unit_price` | numeric(14,2) | NULL |  |  |
+| `hsn` | text | NULL |  |  |
+| `aliases` | text[] | NOT NULL | `'{}'::text[]` |  |
+| `unit_price` | numeric(14,2) | NULL |  | `Product.default_price` |
 | `tax_rate` | numeric(5,2) | NULL |  |  |
 | `created_at` | timestamp with time zone | NOT NULL | `now()` |  |
 | `updated_at` | timestamp with time zone | NOT NULL | `now()` |  |
@@ -203,8 +212,12 @@ Editable and possibly incomplete. Not a financial record.
 | `external_ref` | text | NULL |  |  |
 | `customer_id` | uuid | NULL |  |  |
 | `conversation_id` | uuid | NULL |  |  |
-| `status` | text | NOT NULL | `'open'::text` |  |
-| `version` | integer | NOT NULL | `1` | Optimistic lock for replace() |
+| `supply_type` | text | NULL |  |  |
+| `status` | text | NOT NULL | `'INCOMPLETE'::text` | InvoiceDraft.state |
+| `missing_fields` | text[] | NOT NULL | `'{}'::text[]` |  |
+| `ambiguities` | text[] | NOT NULL | `'{}'::text[]` |  |
+| `version` | integer | NOT NULL | `1` | InvoiceDraft.revision |
+| `write_xid` | xid8 | NOT NULL | `pg_current_xact_id()` | Transaction that last changed the revision. Internal. |
 | `created_at` | timestamp with time zone | NOT NULL | `now()` |  |
 | `updated_at` | timestamp with time zone | NOT NULL | `now()` |  |
 
@@ -214,11 +227,13 @@ Editable and possibly incomplete. Not a financial record.
 
 **Unique:** `UNIQUE (business_id, external_ref)`; `UNIQUE (business_id, id)`
 
-**Checks:** `CHECK ((status = ANY (ARRAY['open'::text, 'confirmed'::text, 'discarded'::text])))`; `CHECK ((version > 0))`
+**Checks:** `CHECK ((status = ANY (ARRAY['INCOMPLETE'::text, 'PENDING_CONFIRMATION'::text, 'CONFIRMED'::text, 'CANCELLED'::text])))`; `CHECK ((supply_type = ANY (ARRAY['INTRA_STATE'::text, 'INTER_STATE'::text])))`; `CHECK ((version > 0))`
 
-**Other indexes:** `invoice_drafts (business_id, updated_at DESC) WHERE (status = 'open'::text)`; `invoice_drafts (business_id, customer_id)`
+**Other indexes:** `invoice_drafts (business_id, updated_at DESC) WHERE (status = ANY (ARRAY['INCOMPLETE'::text, 'PENDING_CONFIRMATION'::text]))`; `invoice_drafts (business_id, customer_id)`
 
 ### invoice_draft_items
+
+ExtractedItem, in list order. Exact decimals, never rounded.
 
 | Column | Type | Null | Default | Note |
 |---|---|---|---|---|
@@ -226,22 +241,18 @@ Editable and possibly incomplete. Not a financial record.
 | `business_id` | uuid | NOT NULL |  |  |
 | `draft_id` | uuid | NOT NULL |  |  |
 | `line_no` | integer | NOT NULL |  |  |
-| `product_id` | uuid | NULL |  |  |
-| `description` | text | NULL |  |  |
-| `quantity` | numeric(14,3) | NULL |  |  |
+| `product_name` | text | NULL |  |  |
+| `quantity` | numeric | NULL |  |  |
 | `unit` | text | NULL |  |  |
-| `unit_price` | numeric(14,2) | NULL |  |  |
-| `tax_rate` | numeric(5,2) | NULL |  |  |
+| `unit_price` | numeric | NULL |  |  |
 
 **Primary key:** `PRIMARY KEY (id)`
 
-**Foreign keys:** `FOREIGN KEY (business_id, draft_id) REFERENCES invoice_drafts(business_id, id) ON DELETE CASCADE`; `FOREIGN KEY (business_id, product_id) REFERENCES products(business_id, id)`
+**Foreign keys:** `FOREIGN KEY (business_id, draft_id) REFERENCES invoice_drafts(business_id, id) ON DELETE CASCADE`
 
 **Unique:** `UNIQUE (business_id, draft_id, line_no)`
 
-**Checks:** `CHECK ((line_no > 0))`; `CHECK ((quantity > (0)::numeric))`; `CHECK (((tax_rate >= (0)::numeric) AND (tax_rate <= (100)::numeric)))`; `CHECK ((unit_price >= (0)::numeric))`
-
-**Other indexes:** `invoice_draft_items (business_id, product_id)`
+**Checks:** `CHECK ((line_no > 0))`; `CHECK (((quantity > (0)::numeric) AND (quantity < 'Infinity'::numeric)))`; `CHECK (((unit_price >= (0)::numeric) AND (unit_price < 'Infinity'::numeric)))`
 
 ### invoices
 
@@ -252,7 +263,9 @@ Issued documents. Financial fields are immutable; correct by cancelling and reis
 | `id` | uuid | NOT NULL | `gen_random_uuid()` |  |
 | `business_id` | uuid | NOT NULL |  |  |
 | `customer_id` | uuid | NOT NULL |  |  |
-| `draft_id` | uuid | NULL |  | Unique, so one draft cannot become two invoices |
+| `draft_id` | uuid | NOT NULL |  | Unique, so one draft cannot become two invoices |
+| `draft_version` | integer | NOT NULL |  | Draft version the user approved |
+| `supply_type` | text | NOT NULL |  |  |
 | `invoice_number` | text | NOT NULL |  |  |
 | `customer_name` | text | NOT NULL |  |  |
 | `status` | text | NOT NULL | `'issued'::text` |  |
@@ -274,7 +287,7 @@ Issued documents. Financial fields are immutable; correct by cancelling and reis
 
 **Unique:** `UNIQUE (business_id, draft_id)`; `UNIQUE (business_id, id)`; `UNIQUE (business_id, invoice_number)`
 
-**Checks:** `CHECK ((total = (subtotal + tax_total)))`; `CHECK ((due_date >= issue_date))`; `CHECK (((status = 'cancelled'::text) = (cancelled_at IS NOT NULL)))`; `CHECK ((currency = 'INR'::bpchar))`; `CHECK ((item_count > 0))`; `CHECK ((status = ANY (ARRAY['issued'::text, 'cancelled'::text])))`; `CHECK ((subtotal >= (0)::numeric))`; `CHECK ((tax_total >= (0)::numeric))`; `CHECK ((total >= (0)::numeric))`
+**Checks:** `CHECK ((total = (subtotal + tax_total)))`; `CHECK ((due_date >= issue_date))`; `CHECK (((status = 'cancelled'::text) = (cancelled_at IS NOT NULL)))`; `CHECK ((currency = 'INR'::bpchar))`; `CHECK ((item_count > 0))`; `CHECK ((status = ANY (ARRAY['issued'::text, 'cancelled'::text])))`; `CHECK ((subtotal >= (0)::numeric))`; `CHECK ((supply_type = ANY (ARRAY['INTRA_STATE'::text, 'INTER_STATE'::text])))`; `CHECK ((tax_total >= (0)::numeric))`; `CHECK ((total >= (0)::numeric))`
 
 **Other indexes:** `invoices (business_id, customer_id, issue_date DESC)`; `invoices (business_id, issue_date DESC)`
 
@@ -290,11 +303,14 @@ Historical snapshot of each line. Never updated or deleted.
 | `line_no` | integer | NOT NULL |  |  |
 | `product_id` | uuid | NULL |  |  |
 | `description` | text | NOT NULL |  |  |
-| `quantity` | numeric(14,3) | NOT NULL |  |  |
+| `quantity` | numeric | NOT NULL |  |  |
 | `unit` | text | NOT NULL |  |  |
-| `unit_price` | numeric(14,2) | NOT NULL |  |  |
-| `tax_rate` | numeric(5,2) | NOT NULL |  |  |
+| `unit_price` | numeric | NOT NULL |  |  |
+| `tax_rate` | numeric | NOT NULL |  |  |
 | `line_subtotal` | numeric(14,2) | NOT NULL |  |  |
+| `cgst_amount` | numeric(14,2) | NOT NULL | `0` |  |
+| `sgst_amount` | numeric(14,2) | NOT NULL | `0` |  |
+| `igst_amount` | numeric(14,2) | NOT NULL | `0` |  |
 | `tax_amount` | numeric(14,2) | NOT NULL |  |  |
 | `line_total` | numeric(14,2) | NOT NULL |  |  |
 
@@ -304,7 +320,7 @@ Historical snapshot of each line. Never updated or deleted.
 
 **Unique:** `UNIQUE (business_id, invoice_id, line_no)`
 
-**Checks:** `CHECK ((line_subtotal = round((quantity * unit_price), 2)))`; `CHECK ((tax_amount = round(((line_subtotal * tax_rate) / (100)::numeric), 2)))`; `CHECK ((line_total = (line_subtotal + tax_amount)))`; `CHECK ((line_no > 0))`; `CHECK ((quantity > (0)::numeric))`; `CHECK (((tax_rate >= (0)::numeric) AND (tax_rate <= (100)::numeric)))`; `CHECK ((unit_price >= (0)::numeric))`
+**Checks:** `CHECK ((line_subtotal = round((quantity * unit_price), 2)))`; `CHECK ((((igst_amount = (0)::numeric) AND (cgst_amount = round(((line_subtotal * tax_rate) / (200)::numeric), 2)) AND (sgst_amount = cgst_amount)) OR ((cgst_amount = (0)::numeric) AND (sgst_amount = (0)::numeric) AND (igst_amount = round(((line_subtotal * tax_rate) / (100)::numeric), 2)))))`; `CHECK ((tax_amount = ((cgst_amount + sgst_amount) + igst_amount)))`; `CHECK ((line_total = (line_subtotal + tax_amount)))`; `CHECK ((line_no > 0))`; `CHECK (((quantity > (0)::numeric) AND (quantity < ('10000000000'::bigint)::numeric) AND (quantity = round(quantity, 4))))`; `CHECK ((((tax_rate >= (0)::numeric) AND (tax_rate <= (100)::numeric)) AND (tax_rate = round(tax_rate, 2))))`; `CHECK (((unit_price >= (0)::numeric) AND (unit_price < ('1000000000000'::bigint)::numeric) AND (unit_price = round(unit_price, 2))))`
 
 **Other indexes:** `invoice_items (business_id, product_id)`
 
@@ -394,8 +410,8 @@ Audit of AI output. Never a source for invoice totals without deterministic vali
 
 - **Ownership:** every table except `businesses` carries `business_id`.
 - **Tenant boundary:** child tables reference parents on `(business_id, id)`, so a row cannot point into another business.
-- **One-to-many:** customer → invoices, invoice → items, payments and deliveries, conversation → messages, draft → draft items, message → extraction records.
-- **One-to-one (optional):** draft → invoice. A draft becomes at most one invoice.
+- **One-to-many:** customer → invoices, invoice → items, payments and deliveries, conversation → messages, draft → draft items (no product link), message → extraction records.
+- **One-to-one:** every invoice comes from exactly one draft (`draft_id` and `draft_version` are required); a draft becomes at most one invoice.
 - **Optional links:** a conversation or draft may not yet have a known customer, and a free-text line may have no product.
 
 ## 8. ER diagram
@@ -415,8 +431,7 @@ erDiagram
     conversations ||--o{ messages : contains
     conversations |o--o{ invoice_drafts : "gives rise to"
     invoice_drafts ||--o{ invoice_draft_items : contains
-    invoice_drafts |o--o| invoices : "confirmed as"
-    products |o--o{ invoice_draft_items : "referenced by"
+    invoice_drafts ||--o| invoices : "confirmed as"
     invoices ||--|{ invoice_items : contains
     products |o--o{ invoice_items : "referenced by"
     invoices ||--o{ payments : receives
@@ -437,8 +452,7 @@ erDiagram
         uuid customer_id FK
         uuid conversation_id FK }
     invoice_draft_items { uuid id PK
-        uuid draft_id FK
-        uuid product_id FK }
+        uuid draft_id FK }
     invoices { uuid id PK
         uuid customer_id FK
         uuid draft_id FK }
@@ -460,7 +474,7 @@ erDiagram
 |---|---|
 | `sql/001_schema.sql` | Tables, constraints, indexes, triggers, balance view |
 | `sql/002_row_level_security.sql` | Optional tenant policies |
-| `sql/003_tests.sql` | Rolled-back checks, for a scratch database only |
+| `sql/003_tests.sql` | Self-checking tests; they commit, so use a new database and drop it |
 
 Requires PostgreSQL 15+; tested on 16. These are initial-setup scripts, not repeatable migrations.
 
@@ -470,9 +484,19 @@ Indexes follow expected queries: customer and product lookup by name, message th
 
 ## 11. Data integrity and security
 
+**Revisions:** one transaction is one logical write. A new draft is revision 1 however many lines it has; a changed draft gains exactly 1. An `UPDATE` that sets `version = version + 1` counts even if nothing else differs. Two `replace()` calls must be two transactions.
+
+**Confirmation:** in one transaction, move a `PENDING_CONFIRMATION` draft to `CONFIRMED` at the next revision, changing nothing else, then insert the invoice with that `draft_version` and its lines. A confirmed draft without an invoice is rejected, and confirmed drafts are frozen.
+
+**Precision:** draft quantities and prices are unconstrained `numeric`. Conversion rejects quantities beyond 4 decimals and prices beyond 2. Invoice lines also need product name, quantity, unit and price to equal the draft, so these must all be filled before confirmation.
+
+**GST:** `tax_rate` is the total rate. Intra-state: CGST and SGST are each `round(line_subtotal * tax_rate / 200, 2)`. Inter-state: IGST is `round(line_subtotal * tax_rate / 100, 2)`. Rounding is per line.
+
+**Cancellation:** details are write-once, pending deliveries are marked failed, and new ones are rejected.
+
 **The database enforces:** tenant-consistent references, per-line arithmetic, header totals and line count at commit, immutable issued items and amounts, no overpayment (including concurrent payments), append-only payments, and no cancellation while payments are recorded.
 
-**The application must still:** calculate with `Decimal` and `ROUND_HALF_UP` (Python's default is half-even, which would fail the checks on some values), create the invoice and its items in one transaction, require user confirmation before issuing, and set `validation_status` from deterministic code.
+**The application must still:** calculate with `Decimal` and `ROUND_HALF_UP` (Python's default is half-even, which would fail the checks on some values), create the invoice and its items in one transaction, resolve and validate tax rates, require user confirmation before issuing, and set `validation_status` from deterministic code.
 
 **AI path:** extraction → draft → deterministic validation → confirmation → invoice. Take prices and tax rates from the catalogue or an explicit user override, never silently from model output.
 
@@ -490,28 +514,14 @@ Add PostgreSQL implementations of the two interfaces and choose between mock and
 
 Suggested stack, **not to be installed without approval**: SQLAlchemy 2.x (database access), psycopg 3 (driver) and Alembic (migrations).
 
-Illustrative only, since the real method signatures were not seen:
+The repository signatures stay as they are. The adapter is bound to one business (set `app.business_id` in each transaction) and resolves string IDs through `external_ref`.
 
-```python
-class PostgresCatalogueRepository:  # implements CatalogueRepository
-    def __init__(self, session_factory, business_id):
-        self._sessions = session_factory
-        self._business_id = business_id
+- **Catalogue price:** `Product.default_price` maps to `products.unit_price`. `get_product()` and `list_products()` read `unit_price` into `default_price`, and any catalogue import writes it the other way. `None` corresponds to SQL `NULL`, not zero. The column is `numeric(14,2)` and silently rounds extra decimals, so an import must reject prices with more than 2 decimal places. This mapping is separate from the line-level `unit_price` on drafts and invoices.
+- `create()`: insert the header at version 1 and its lines in one transaction. A duplicate key becomes `DraftConflictError`.
+- `get()`: read header and lines ordered by `line_no`; map `version` to `revision` and `status` to `state`.
+- `replace(draft, expected_revision)`: require `draft.revision == expected_revision + 1`. In one transaction, first `UPDATE ... SET version = :expected + 1 WHERE id = :id AND version = :expected`, then rewrite the lines. No row updated means `DraftNotFoundError` or `DraftConflictError`.
 
-    def get_product(self, product_id):
-        with self._sessions.begin() as s:
-            s.execute(text("SELECT set_config('app.business_id', :b, true)"),
-                      {"b": str(self._business_id)})
-            row = s.scalar(select(ProductRow).where(
-                ProductRow.business_id == self._business_id,
-                ProductRow.id == product_id,
-                ProductRow.deleted_at.is_(None)))
-            return to_schema(row) if row else None
-```
-
-Binding the tenant in the constructor avoids changing method signatures. `replace()` should update the draft only where `version` matches, then rewrite its items in the same transaction.
-
-Before writing the adapter, check: ID types, whether methods are sync or async, the existing draft fields and statuses (the draft tables may need columns added), units, rounding, and not-found behaviour. Run the same contract tests against mock and PostgreSQL, keeping the existing tests unchanged.
+Differences from the mock: the database refuses to create a `CONFIRMED` draft, to confirm from any state but `PENDING_CONFIRMATION`, to confirm without issuing an invoice, or to change a confirmed draft. So `replace()` alone cannot set `CONFIRMED`; the future confirmation service needs one transaction spanning the draft and the invoice. Agree this with the team before building it.
 
 Invoices, payments, messages and deliveries have no repository interface yet. Those would be new, approved work.
 
