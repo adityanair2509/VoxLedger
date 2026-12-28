@@ -45,8 +45,82 @@ def purchase_lines(text):
     return customer, lines
 
 
+# Only consume grammatical words surrounding catalogue entities and measured lines.
+BILL_WORDS = set("""
+bill invoice बिल બિલ make please create prepare generate for an a the with name
+ko ne ke liye naam ka ki nu no mate bhai bana banao banavo kar karo do dena de
+diya hai chahiye send karna needs wants banaao bhejo
+बनाना खाते को के लिए का की नाम में बने बनाओ बना चाहिए दो दीजिए निकालो निकाल देना भेजो गया है
+માટે ને નું નો ના નામે બિલ ભાઈ લીધું ભાવ બનાવો બનાવી આપો આપ્યું છે કરો કરી દેજો રાખજો કાઢો જોઈએ તૈયાર
+""".split())
+BILL_MARKERS = {"bill", "invoice", "बिल", "બિલ"}
+LENGTH = r"(?:meters?|metres?|m|मीटर|મીટર)"
+AMOUNT = r"(?:[0-9०-९૦-૯]+(?:\.[0-9०-९૦-૯]+)?|[^\W\d_][^ ,;]*)"
+
+
+def measured_lines(text, catalogue):
+    """Read full, quantity-bearing notes and reject any unconsumed clause."""
+    text = re.sub(r"(?<!\d)[,:;]|[,:;](?!\d)", " ", text.casefold().strip().rstrip(".!"))
+    text = " ".join(text.split())
+    if not BILL_MARKERS.intersection(re.findall(r"[^\s,:;]+", text)):
+        return None
+    buyers = catalogue.list_customers()
+    products = catalogue.list_products()
+    if not buyers or not products:
+        return None
+    buyer = list(re.finditer(rf"(?<!\w)(?:{aliases(buyers)})(?!\w)", text, re.I))
+    if len(buyer) != 1:
+        return None
+    match = buyer[0]
+    customer = match.group()
+    if sum(customer in [v.casefold() for v in [r.name, *r.aliases]] for r in buyers) != 1:
+        return None
+    text = text[:match.start()] + " BUYER " + text[match.end():]
+    goods = rf"(?:{aliases(products)})"
+    length = rf"({AMOUNT})\s*{LENGTH}"
+    pattern = re.compile(
+        rf"(?<![\w.+/-])(?:{length}\s+(?:of )?({goods})|({goods})\s+{length})"
+        rf"(?:નું)?(?!\w)"
+        rf"(?:\s*,?\s*(?:@|at |rate |ભાવ |दर |₹)\s*({AMOUNT})(?!\w))?", re.I)
+    lines = []
+    cursor = 0
+    for hit in pattern.finditer(text):
+        gap = text[cursor:hit.start()].strip(" ,:;")
+        if lines:
+            if gap not in ("", "and", "ane", "અને", "और", "plus"):
+                return None
+        elif not set(gap.split()) <= BILL_WORDS | {"BUYER"}:
+            return None
+        q, name, reverse_name, reverse_q, rate = hit.groups()
+        qty = number(q or reverse_q)
+        price = number(rate) if rate else None
+        if qty is None or qty <= 0 or (rate and price is None):
+            return None
+        product = name or reverse_name
+        records = [r for r in products if product in [v.casefold() for v in [r.name, *r.aliases]]]
+        if len(records) != 1 or records[0].unit != "meter":
+            return None
+        lines.append((product, q or reverse_q, rate))
+        cursor = hit.end()
+    if not lines or not set(text[cursor:].strip(" ,:;").split()) <= BILL_WORDS | {"BUYER"}:
+        return None
+    return customer, lines
+
+
 def local_extract(message, catalogue):
     text = " ".join(unicodedata.normalize("NFC", message.text).split()).rstrip(".!")
+    measured = measured_lines(text, catalogue)
+    # Leave established rate clauses with the existing independent price verifier.
+    if measured and (all(rate is None for _, _, rate in measured[1])
+                     or not re.match(r"invoice .+? for ", text, re.I)):
+        buyer, entries = measured
+        try:
+            return ExtractionResult(intent=Intent.CREATE_INVOICE, customer_name=buyer,
+                                    items=[ExtractedItem(product_name=name, quantity=number(qty), unit="meter",
+                                                         unit_price=number(rate) if rate else None)
+                                           for name, qty, rate in entries])
+        except ValidationError:
+            return None
     customers = aliases(catalogue.list_customers())
     products = aliases(catalogue.list_products())
     purchase = purchase_lines(text)

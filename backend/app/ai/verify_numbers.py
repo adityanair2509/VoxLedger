@@ -2,7 +2,7 @@
 import re
 
 from app.ai.numbers import number
-from app.ai.local_extraction import purchase_lines
+from app.ai.local_extraction import purchase_lines, measured_lines
 from app.ai.corrections import reviewed
 from decimal import Decimal
 
@@ -81,25 +81,16 @@ def verify(message, result, catalogue, normalize, matches):
                 if match and number(match["qty"]) is not None:
                     lines = [(match["qty"], "meter", None)]
                     break
-    # Independently associate explicit digit lengths with catalogue product spans.
-    # Only accept when every numeral is consumed and every product occurs once.
-    if result.items and all(item.unit_price is None for item in result.items):
-        hits = []
-        for record in products:
-            alternatives = "|".join(re.escape(a) for a in sorted([record.name, *record.aliases], key=len, reverse=True))
-            pattern = rf"(?<![\w.])(?P<n>\d+(?:\.\d+)?)\s+(?:meters?|metres?|m|मीटर|મીટર)\s+(?:of\s+)?(?P<p>{alternatives})(?!\w)"
-            for hit in re.finditer(pattern, text, re.I):
-                hits.append((hit.start(), hit.end(), record.product_id, hit["n"]))
-        hits.sort()
-        remainder = text
-        for start, end, _, _ in reversed(hits):
-            remainder = remainder[:start] + " " + remainder[end:]
-        records = [matches(item.product_name, products) for item in result.items]
-        if (len(hits) == len(records) and all(len(r) == 1 for r in records)
-                and [h[2] for h in hits] == [r[0].product_id for r in records]
-                and len({h[2] for h in hits}) == len(hits)
-                and not re.search(r"\d|[₹$]|\b(?:at|rate|price|total|paid|payment|discount|half|double|minus|not|cancel|free|rupees|rs|inr)\b", remainder, re.I)):
-            lines = [(h[3], "meter", None) for h in hits]
+    measured = measured_lines(text, catalogue)
+    if measured and len(candidates) == 1 and all(
+            (entry[2] is None) == (item.unit_price is None)
+            for entry, item in zip(measured[1], result.items)):
+        buyer, entries = measured
+        if (matches(buyer, catalogue.list_customers()) == candidates
+                and len(entries) == len(names)
+                and all(matches(entry[0], products) == matches(name, products)
+                        for entry, name in zip(entries, names))):
+            lines = [(qty, "meter", price) for _, qty, price in entries]
     blocked = set()
     evidence = []
     suggestions = reviewed(catalogue.get_business().business_id)

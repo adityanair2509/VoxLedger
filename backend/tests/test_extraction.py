@@ -69,3 +69,19 @@ def test_product_span_evidence(catalogue, note, verified):
                         missing_fields=[], ambiguities=[])
     result = extract(Message(text=note), Provider(), catalogue, rules=False)
     assert (not result["clarification_questions"]) == verified
+
+
+@pytest.mark.parametrize("suffix", ["paid 500", "₹450 total", "minus 1 meter", "discount 20", "at 2OO", "दाम 700"])
+def test_unresolved_financial_clause_cannot_trigger_catalogue_price(catalogue, suffix):
+    from app.ai.local_extraction import local_extract
+    note = Message(text=f"Invoice for Krishna, silk 14 m {suffix}")
+    assert local_extract(note, catalogue) is None
+
+
+def test_mixed_line_evidence_and_explicit_rates(catalogue):
+    note = Message(text="Sharma માટે invoice cotton 8m @140 और 3 मीटर silk rate 335")
+    result = extract(note, None, catalogue)
+    assert not result["clarification_questions"]
+    assert [(x["quantity"], x["unit_price"]) for x in result["resolved_items"]] == [
+        ("8", "140"), ("3", "335")]
+    assert len(result["number_checks"]) == 4

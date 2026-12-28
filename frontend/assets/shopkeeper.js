@@ -128,6 +128,8 @@ function renderCheck(row, check, input) {
     button.onclick = () => {
       input.value = choice;
       row[field] = choice;
+      $("clarified").checked = false;
+      input.closest("fieldset").querySelector(".verified-note")?.remove();
       if (rate) row.catalogueRate = false;
       updateSummary();
       input.focus();
@@ -172,6 +174,8 @@ function renderRows() {
     product.required = true;
     const quantity = numeric(row.quantity, false);
     const rate = numeric(row.unit_price, true);
+    quantity.required = true;
+    rate.required = true;
     const unitHelp = node("p", undefined, "muted");
     const describeProduct = () => {
       const record = state.products.find((item) => item.product_id === row.product_id);
@@ -181,9 +185,11 @@ function renderRows() {
         : row.sourceName ? "Extracted product: " + row.sourceName : "";
     };
     product.onchange = () => {
+      const previous = state.products.find((item) => item.product_id === row.product_id);
       row.product_id = product.value;
       row.sourceName = undefined;
       const next = state.products.find((item) => item.product_id === row.product_id);
+      if (previous && previous.unit !== next?.unit) row.quantity = "";
       row.unit_price = next?.default_price ?? "";
       row.catalogueRate = row.unit_price !== "";
 
@@ -199,15 +205,26 @@ function renderRows() {
         if (questions.length !== state.questions.length) renderQuestions(questions);
       }
 
+      row.checks = [];
+      $("clarified").checked = false;
       renderRows();
       container.children[index].querySelector("select").focus();
       updateSummary();
     };
-    quantity.oninput = () => { row.quantity = quantity.value.trim(); updateSummary(); };
+    function edited(field) {
+      row.checks = row.checks.filter((entry) => !entry.field.endsWith("." + field));
+      card.querySelector(".verified-note")?.remove();
+      $("clarified").checked = false;
+      updateSummary();
+    }
+    quantity.oninput = () => {
+      row.quantity = quantity.value.trim();
+      edited("quantity");
+    };
     rate.oninput = () => {
       row.unit_price = rate.value.trim();
       row.catalogueRate = false;
-      updateSummary();
+      edited("unit_price");
     };
     fields.append(labelled("Product", product), labelled("Quantity", quantity), labelled("Unit rate (₹)", rate));
     card.append(fields, unitHelp);
@@ -215,7 +232,7 @@ function renderRows() {
     const verified = row.checks.filter((check) => check.status === "verified");
     if (verified.length) {
       card.append(node("p", "Verified in note: " + verified.map((check) =>
-        (check.field.endsWith(".quantity") ? "quantity " : "rate ") + check.parsed).join(" · "), "muted"));
+        (check.field.endsWith(".quantity") ? "quantity " : "rate ") + check.parsed).join(" · "), "muted verified-note"));
     }
     for (const check of row.checks.filter((entry) => entry.status !== "verified")) {
       card.append(renderCheck(row, check, check.field.endsWith(".unit_price") ? rate : quantity));
@@ -265,7 +282,9 @@ function renderQuestions(questions) {
 function updateSummary() {
   const draft = state.draft;
   const dirty = draft && snapshot(draft) !== JSON.stringify(payload());
-  const reviewed = !state.questions.length || $("clarified").checked;
+  const complete = state.rows.every((row) => row.product_id && Number(row.quantity) > 0 &&
+    row.unit_price !== "" && Number(row.unit_price) >= 0);
+  const reviewed = complete && (!state.questions.length || $("clarified").checked);
   const statuses = {INCOMPLETE: "Incomplete", PENDING_CONFIRMATION: "Ready to confirm", CONFIRMED: "Confirmed", CANCELLED: "Cancelled"};
   $("draft-status").textContent = dirty ? "Unsaved changes" : statuses[draft?.state] || "New bill";
   $("save-draft").disabled = busy || !reviewed || Boolean(draft && !dirty);
@@ -341,9 +360,9 @@ function loadDraft(draft) {
   $("customer").value = draft.customer_id || "";
   $("supply").value = draft.supply_type || "";
   state.rows = draft.items.map((item, index) => line({
-    ...item, checks: !closed() ? state.rows[index]?.checks : [],
+    ...item, checks: [],
   }));
-  if (closed()) renderQuestions([]);
+  renderQuestions([]);
   sessionStorage.setItem("voxledger.draft", draft.draft_id);
   renderRows();
   if (draft.state === "CONFIRMED") $("share-language").value = $("language").value;
